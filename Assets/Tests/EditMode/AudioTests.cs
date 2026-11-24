@@ -1,0 +1,56 @@
+using ChristmasGear.Nucleo;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace ChristmasGear.Tests
+{
+    public class AudioTests
+    {
+        [Test]
+        public void Paso_DuraYDecae()
+        {
+            var m = Sintetizador.Paso(1);
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.12f), m.Length);
+            Assert.Less(Energia(m, 0.9f, 1f), Energia(m, 0f, 0.2f));
+        }
+
+        [Test]
+        public void TodosEnRango_YConSonido()
+        {
+            foreach (var m in new[] { Sintetizador.Paso(3), Sintetizador.Suspenso(), Sintetizador.Taser(), Sintetizador.Disparo() })
+            {
+                float max = 0f;
+                foreach (var s in m) { Assert.LessOrEqual(Mathf.Abs(s), 1f); max = Mathf.Max(max, Mathf.Abs(s)); }
+                Assert.Greater(max, 0.3f);
+            }
+        }
+
+        [Test]
+        public void Suspenso_Dura8s_YCierraElBucle()
+        {
+            var m = Sintetizador.Suspenso();
+            Assert.AreEqual(Sintetizador.Frecuencia * 8, m.Length);
+            Assert.Less(Mathf.Abs(m[0] - m[m.Length - 1]), 0.05f);
+        }
+
+        [Test]
+        public void Paso_MismaSemillaMismoSonido() => CollectionAssert.AreEqual(Sintetizador.Paso(7), Sintetizador.Paso(7));
+
+        [Test]
+        public void Pasos_CorrerSuenaMasQueAgachadoYLaCajaCasiNada()
+        {
+            Assert.Greater(Pasos.Volumen(Postura.DePie, true, false), Pasos.Volumen(Postura.DePie, false, false));
+            Assert.Greater(Pasos.Volumen(Postura.DePie, false, false), Pasos.Volumen(Postura.Agachado, false, false));
+            Assert.Less(Pasos.Volumen(Postura.Agachado, false, true), Pasos.Volumen(Postura.Arrastrado, false, false));
+            Assert.Less(Pasos.Intervalo(Postura.DePie, true, false), Pasos.Intervalo(Postura.DePie, false, false));
+        }
+
+        static float Energia(float[] m, float desde, float hasta)
+        {
+            int a = (int)(m.Length * desde), b = (int)(m.Length * hasta);
+            float e = 0f;
+            for (int i = a; i < b; i++) e += m[i] * m[i];
+            return e / (b - a);
+        }
+    }
+}

@@ -1,0 +1,110 @@
+using UnityEngine;
+
+namespace ChristmasGear.Nucleo
+{
+    /// Genera por código las muestras de audio del juego (mono, 22050 Hz). No usa archivos externos.
+    public static class Sintetizador
+    {
+        public const int Frecuencia = 22050;
+        const float Pico = 0.9f;
+        const float DosPi = Mathf.PI * 2f;
+
+        /// Paso sobre nieve: 0.12 s de ruido filtrado con ataque de 5 ms y caída exponencial.
+        public static float[] Paso(int semilla)
+        {
+            var rng = new System.Random(semilla);
+            int n = (int)(Frecuencia * 0.12f);
+            var m = new float[n];
+            float filtrado = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                filtrado += 0.25f * (ruido - filtrado);
+                float env = t < 0.005f ? t / 0.005f : Mathf.Exp(-(t - 0.005f) / 0.025f);
+                m[i] = filtrado * env;
+            }
+            return Normalizar(m);
+        }
+
+        /// Pista de suspenso de 8 s que se repite sin corte: 10 pulsos de 0.8 s (75 bpm) con bajo en 55 Hz,
+        /// un golpe de ruido en cada tiempo y notas tensas que entran y salen. Empieza y termina en silencio.
+        public static float[] Suspenso()
+        {
+            const float duracion = 8f;
+            const float pulso = 0.8f;
+            var rng = new System.Random(75);
+            int n = Frecuencia * 8;
+            var m = new float[n];
+            float filtrado = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float tb = t % pulso;
+
+                float bajo = Mathf.Sin(DosPi * 55f * t) * Mathf.Exp(-tb / 0.35f) * 0.5f;
+
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                filtrado += 0.3f * (ruido - filtrado);
+                float envGolpe = tb < 0.003f ? tb / 0.003f : Mathf.Exp(-(tb - 0.003f) / 0.03f);
+                float golpe = filtrado * envGolpe * 0.35f;
+
+                // Re menor con novena bemol: cada nota tiene una envolvente que vale 0 al inicio y al final del bucle.
+                float fase = t / duracion;
+                float re = Mathf.Sin(DosPi * 293.7f * t) * Cuadrado(Mathf.Sin(Mathf.PI * fase)) * 0.16f;
+                float mib = Mathf.Sin(DosPi * 311.1f * t) * Cuadrado(Mathf.Sin(Mathf.PI * fase * 2f)) * 0.1f;
+                float la = Mathf.Sin(DosPi * 440f * t) * Cuadrado(Mathf.Sin(Mathf.PI * fase * 4f)) * 0.06f;
+
+                m[i] = bajo + golpe + re + mib + la;
+            }
+            return Normalizar(m);
+        }
+
+        /// Carga del taser: 0.8 s de onda cuadrada a 120 Hz con ruido eléctrico.
+        public static float[] Taser()
+        {
+            var rng = new System.Random(120);
+            int n = (int)(Frecuencia * 0.8f);
+            var m = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float cuadrada = Mathf.Sin(DosPi * 120f * t) >= 0f ? 1f : -1f;
+                float ruido = (float)rng.NextDouble();
+                float env = Mathf.Min(1f, t / 0.02f) * Mathf.Min(1f, (0.8f - t) / 0.05f) * (0.6f + 0.4f * t / 0.8f);
+                m[i] = cuadrada * (0.6f + 0.4f * ruido) * env;
+            }
+            return Normalizar(m);
+        }
+
+        /// Disparo del taser: 0.25 s de ruido brillante con caída rápida.
+        public static float[] Disparo()
+        {
+            var rng = new System.Random(250);
+            int n = (int)(Frecuencia * 0.25f);
+            var m = new float[n];
+            float anterior = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float brillante = ruido - anterior;
+                anterior = ruido;
+                m[i] = brillante * Mathf.Exp(-t / 0.05f);
+            }
+            return Normalizar(m);
+        }
+
+        static float Cuadrado(float x) => x * x;
+
+        static float[] Normalizar(float[] m)
+        {
+            float max = 0f;
+            foreach (var s in m) max = Mathf.Max(max, Mathf.Abs(s));
+            if (max <= 0f) return m;
+            float k = Pico / max;
+            for (int i = 0; i < m.Length; i++) m[i] *= k;
+            return m;
+        }
+    }
+}
