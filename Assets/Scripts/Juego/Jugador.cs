@@ -48,6 +48,7 @@ namespace ChristmasGear.Juego
         Vector3 normalCobertura;
         float velocidadVertical;
         float tiempoRuido;
+        float tiempoPaso;
         MonticuloNieve monticuloCerca;
         readonly Collider[] buffer = new Collider[16];
         MaterialPropertyBlock bloque;
@@ -153,6 +154,13 @@ namespace ChristmasGear.Juego
             {
                 BusRuido.Emitir(transform.position, Ruido.Radio(Postura, Corriendo, true));
                 tiempoRuido = IntervaloRuido;
+            }
+
+            tiempoPaso -= dt;
+            if (Moviendose && tiempoPaso <= 0f)
+            {
+                DirectorAudio.Instancia.PasoJugador(Pasos.Volumen(Postura, Corriendo, ConCaja));
+                tiempoPaso = Pasos.Intervalo(Postura, Corriendo, ConCaja);
             }
         }
 

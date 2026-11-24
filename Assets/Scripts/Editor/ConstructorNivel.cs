@@ -544,6 +544,7 @@ namespace ChristmasGear.EditorTools
             var gestor = gestorGo.AddComponent<GestorJuego>();
             gestorGo.AddComponent<Interfaz>();
             gestorGo.AddComponent<Radar>();
+            gestorGo.AddComponent<DirectorAudio>();
 
             // Recorrido de referencia hasta la puerta de la base. El radar no lo dibuja: solo marca su último punto como meta
             // y lo usa para saber qué parte del nivel abarcar.

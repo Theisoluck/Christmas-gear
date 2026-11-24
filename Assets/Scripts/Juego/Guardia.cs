@@ -39,6 +39,8 @@ namespace ChristmasGear.Juego
         Transform chispa;
         LineRenderer rayo;
         float tiempoRayo;
+        AudioSource voz;
+        float tiempoPaso;
         NavMeshAgent agente;
         CapsuleCollider capsula;
         Vector3 puesto;
@@ -58,6 +60,14 @@ namespace ChristmasGear.Juego
             yawPuesto = transform.eulerAngles.y;
             chispa = Buscar(transform, "Chispa");
             CrearRayo();
+
+            // Sonido con posición: los pasos y el taser se oyen más fuerte cerca del guardia.
+            voz = gameObject.AddComponent<AudioSource>();
+            voz.playOnAwake = false;
+            voz.spatialBlend = 1f;
+            voz.rolloffMode = AudioRolloffMode.Linear;
+            voz.minDistance = 2f;
+            voz.maxDistance = 18f;
         }
 
         static Transform Buscar(Transform padre, string nombre)
@@ -131,12 +141,22 @@ namespace ChristmasGear.Juego
 
             Actuar(dt, llego);
             ActualizarTaser(dt);
+            SonarPasos(dt);
             RevisarCaptura();
+        }
+
+        void SonarPasos(float dt)
+        {
+            tiempoPaso -= dt;
+            if (tiempoPaso > 0f || agente.velocity.magnitude <= 0.3f) return;
+            voz.PlayOneShot(DirectorAudio.Instancia.PasoAleatorio(), 0.7f);
+            tiempoPaso = 0.5f;
         }
 
         void ActualizarTaser(float dt)
         {
             var j = Jugador.Actual;
+            bool cargabaAntes = taser.Cargando;
             ResultadoTaser r = ResultadoTaser.Nada;
             if (j == null) taser.Reiniciar();
             else
@@ -148,8 +168,14 @@ namespace ChristmasGear.Juego
             if (chispa != null)
                 chispa.gameObject.SetActive(taser.Cargando && Mathf.FloorToInt(Time.time / 0.05f) % 2 == 0);
 
+            if (taser.Cargando && !cargabaAntes) voz.PlayOneShot(DirectorAudio.Instancia.ClipTaser);
+            if (r == ResultadoTaser.Fallo) voz.Stop();
+
             if (r == ResultadoTaser.Disparo)
             {
+                voz.Stop();
+                // El efecto 2D del director sigue sonando aunque Atrapar detenga el juego.
+                DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipDisparo);
                 Vector3 origen = chispa != null ? chispa.position : transform.position + Vector3.up * 1f + transform.forward * 0.4f;
                 rayo.SetPosition(0, origen);
                 rayo.SetPosition(1, j.Centro);
@@ -224,6 +250,7 @@ namespace ChristmasGear.Juego
             estadoAnterior = EstadoGuardia.Inconsciente;
             medidor.Reiniciar();
             taser.Reiniciar();
+            if (voz != null) voz.Stop();
             if (chispa != null) chispa.gameObject.SetActive(false);
             ViendoJugador = false;
             reportado = false;

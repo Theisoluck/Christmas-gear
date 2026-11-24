@@ -32,6 +32,7 @@ namespace ChristmasGear.Tests
             foreach (var e in Object.FindObjectsByType<Escondite>()) Object.Destroy(e.gameObject);
             foreach (var d in Object.FindObjectsByType<DirectorAlerta>()) Object.Destroy(d.gameObject);
             foreach (var m in Object.FindObjectsByType<MontonRegalos>()) Object.Destroy(m.gameObject);
+            foreach (var a in Object.FindObjectsByType<DirectorAudio>()) Object.Destroy(a.gameObject);
             Object.Destroy(raiz);
             yield return null;
         }
