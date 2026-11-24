@@ -1,0 +1,24 @@
+# Christmas Gear
+
+Juego 3D corto de sigilo navideño (Unidad 3, Desarrollo de Videojuegos, UTEZ). Dorian, un duende sin entrenamiento, se infiltra en una corporación que secuestró a Santa. Inspirado en la forma de jugar de MGS1, sin copiar su contenido.
+
+## Stack
+- Unity 6000.6.0f1, URP 17.6, Input System (solo teclado), AI Navigation, Test Framework.
+- Repo personal: `Axel-Solano-Castillo/Christmas-gear`.
+
+## Documentos
+- Concepto: `../concepto_juego_navideno_claude.md` (fuera del repo).
+- Diseño de la entrega U3: `docs/superpowers/specs/2026-11-24-nivel-bosque-u3-design.md`.
+- Plan: `docs/superpowers/plans/2026-11-24-nivel-bosque-jugable.md`.
+
+## Estructura
+- `Assets/Scripts/Nucleo`: lógica pura y probada (visión, ruido, sospecha, estados del guardia, alerta global, movimiento relativo a la cámara).
+- `Assets/Scripts/Juego`: componentes de escena (Jugador, Guardia, directores de alerta y cámara, GestorJuego, Interfaz IMGUI, FabricaPersonajes). Las teclas están en `Controles.cs`.
+- `Assets/Scripts/Editor/ConstructorNivel.cs`: arma `Assets/Scenes/Bosque.unity` desde código (menú Christmas Gear > Construir nivel del bosque). Para cambiar el nivel, edita este script y vuelve a construir: no edites la escena a mano.
+- Materiales generados en `Assets/Art/Materiales`.
+
+## Validar
+- Pruebas: Test Runner (EditMode `ChristmasGear.Tests.EditMode`, PlayMode `ChristmasGear.Tests.PlayMode`), o por Unity MCP si está encendido.
+- Con el editor cerrado: `Unity.exe -batchmode -projectPath <repo> -runTests -testPlatform EditMode`.
+- El proyecto tiene la recarga de dominio desactivada al entrar en Play: todo estado estático se reinicia con `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`.
+- Ejecutable: `Build/ChristmasGear.exe` (ignorado por git).
