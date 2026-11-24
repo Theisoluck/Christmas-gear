@@ -535,8 +535,8 @@ namespace ChristmasGear.EditorTools
             gestorGo.AddComponent<Interfaz>();
             gestorGo.AddComponent<Radar>();
 
-            // Ruta sugerida que marca el radar: bajo el tronco caído, entre los arbustos, por las cajas del oeste,
-            // bajo el hueco de la valla y hasta la puerta de la base.
+            // Recorrido de referencia hasta la puerta de la base. El radar no lo dibuja: solo marca su último punto como meta
+            // y lo usa para saber qué parte del nivel abarcar.
             var guia = new GameObject("RutaGuia").AddComponent<RutaGuia>();
             guia.transform.SetParent(nivel, false);
             guia.Puntos = new[]

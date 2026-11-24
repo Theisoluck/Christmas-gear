@@ -6,7 +6,7 @@ using UnityEngine.TestTools;
 
 namespace ChristmasGear.Tests
 {
-    /// Radar de la esquina: obstáculos, guardias con su cono, Dorian y la ruta sugerida.
+    /// Radar de la esquina: obstáculos, guardias con su cono, Dorian y la meta.
     public class RadarPlayTests
     {
         GameObject suelo, muro, rutaGo, radarGo;
@@ -62,10 +62,11 @@ namespace ChristmasGear.Tests
         }
 
         [UnityTest]
-        public IEnumerator MarcaLaRutaPendienteYLaRecorrida()
+        public IEnumerator NoPintaLaRuta_SoloLaMeta()
         {
-            Assert.AreEqual(Radar.ColorRuta, radar.PixelEn(new Vector3(-3f, 0f, 9f)), "Tramo por recorrer");
-            Assert.AreEqual(Radar.ColorRutaHecha, radar.PixelEn(new Vector3(-3f, 0f, -3f)), "Tramo ya recorrido");
+            Assert.AreEqual(Radar.ColorFondo, radar.PixelEn(new Vector3(-3f, 0f, 6f)), "Sin línea de ruta");
+            Assert.AreEqual(Radar.ColorFondo, radar.PixelEn(new Vector3(-3f, 0f, -3f)), "Sin tramo recorrido");
+            Assert.AreEqual(Radar.ColorMeta, radar.PixelEn(new Vector3(-3f, 0f, 12f)), "La meta sigue");
             yield return null;
         }
 

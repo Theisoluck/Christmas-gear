@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChristmasGear.Juego
 {
     /// Radar de la esquina: una imagen pixelada, con el norte arriba, que cada cuadro muestra los obstáculos,
-    /// los escondites, la ruta sugerida, a los guardias con su cono de visión y a Dorian.
+    /// los escondites, la meta, a los guardias con su cono de visión y a Dorian.
     /// El mapa fijo se dibuja una vez desde los colisionadores de la escena. Interfaz lo pinta en pantalla.
     public class Radar : MonoBehaviour
     {
@@ -18,8 +18,6 @@ namespace ChristmasGear.Juego
         public static readonly Color32 ColorObstaculo = new Color32(90, 200, 130, 255);
         public static readonly Color32 ColorPasoBajo = new Color32(45, 115, 75, 255);
         public static readonly Color32 ColorEscondite = new Color32(25, 85, 40, 255);
-        public static readonly Color32 ColorRuta = new Color32(255, 215, 60, 255);
-        public static readonly Color32 ColorRutaHecha = new Color32(105, 95, 45, 235);
         public static readonly Color32 ColorMeta = new Color32(255, 255, 170, 255);
         public static readonly Color32 ColorJugador = new Color32(255, 255, 255, 255);
         public static readonly Color32 ColorGuardia = new Color32(255, 55, 55, 255);
@@ -150,7 +148,7 @@ namespace ChristmasGear.Juego
                     cuadro[z * Tam + x] = mx >= 0 && mz >= 0 && mx < mapaAncho && mz < mapaAlto ? mapa[mz * mapaAncho + mx] : ColorFondo;
                 }
 
-            DibujarRuta(new Vector2(pj.x, pj.z));
+            DibujarMeta();
             foreach (var g in Guardia.Todos) DibujarGuardia(g);
             Marca(new Vector2(pj.x, pj.z), 1, ColorJugador);
             Vector3 f = j.transform.forward;
@@ -160,20 +158,10 @@ namespace ChristmasGear.Juego
             Textura.Apply(false);
         }
 
-        void DibujarRuta(Vector2 dorian)
+        /// Solo la meta: el radar no muestra la ruta sugerida.
+        void DibujarMeta()
         {
-            if (ruta.Length < 2) return;
-            float avance = GuiaRuta.Avance(ruta, dorian);
-            float recorrido = 0f, paso = 0.5f / PixelesPorMetro;
-            for (int i = 1; i < ruta.Length; i++)
-            {
-                Vector2 a = ruta[i - 1], b = ruta[i];
-                float largo = Vector2.Distance(a, b);
-                for (float d = 0f; d <= largo; d += paso)
-                    Poner(Vector2.Lerp(a, b, d / largo), recorrido + d > avance ? ColorRuta : ColorRutaHecha);
-                recorrido += largo;
-            }
-            Marca(ruta[ruta.Length - 1], 2, ColorMeta);
+            if (ruta.Length > 0) Marca(ruta[ruta.Length - 1], 2, ColorMeta);
         }
 
         void DibujarGuardia(Guardia g)
