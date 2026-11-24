@@ -71,8 +71,8 @@ Las teclas se definen en un asset de Input System para poder cambiarlas sin toca
 - Física con CharacterController. Sin salto.
 
 ### 6.2 Cámara
-- El nivel se divide en zonas con volúmenes de activación. Cada zona define su cámara.
-- Tipos de cámara: fija (no se mueve) y fija que gira para mirar a Dorian. Cada zona elige su tipo y sus límites de giro.
+- Cambio pedido por Axel el 2026-11-24: la cámara por defecto es en tercera persona desde arriba, con ángulo fijo (unos 57 grados hacia abajo, sin girar con Dorian), que lo sigue con suavidad y adelanta el encuadre hacia donde camina. Lo que se interpone entre la cámara y Dorian se oculta y deja su sombra.
+- Las zonas con volumen de activación siguen disponibles para encuadres especiales (fija, fija que mira a Dorian o que sigue con otro ángulo), pero el nivel actual no usa ninguna.
 - Cortes instantáneos entre zonas, con margen para que no parpadee si Dorian se queda en el borde.
 
 ### 6.3 Guardias: percepción

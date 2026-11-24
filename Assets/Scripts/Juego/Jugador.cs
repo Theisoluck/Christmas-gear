@@ -10,7 +10,7 @@ namespace ChristmasGear.Juego
         public const int MaxBolas = 3;
         const float Radio = 0.2f;
         const float VelCaminar = 2.4f, VelCorrer = 4.8f, VelAgachado = 1.3f, VelArrastrado = 0.7f;
-        const float AlturaPie = 1.0f, AlturaAgachado = 0.65f, AlturaArrastrado = 0.4f;
+        const float AlturaPie = 1.35f, AlturaAgachado = 0.85f, AlturaArrastrado = 0.4f;
         const float IntervaloRuido = 0.35f;
         const float DistanciaGolpe = 1.4f, AnguloGolpe = 70f;
 
@@ -156,7 +156,7 @@ namespace ChristmasGear.Juego
             if (Postura == Postura.Arrastrado)
             {
                 Visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                Visual.localPosition = new Vector3(0f, 0.2f, -0.45f);
+                Visual.localPosition = new Vector3(0f, 0.2f, -0.65f);
                 Visual.localScale = Vector3.one;
             }
             else
@@ -280,7 +280,7 @@ namespace ChristmasGear.Juego
             if (BolasNieve <= 0 || Escondido) return;
             BolasNieve--;
             Vector3 frente = transform.forward;
-            Vector3 inicio = transform.position + Vector3.up * 0.8f + frente * 0.45f;
+            Vector3 inicio = transform.position + Vector3.up * 1.05f + frente * 0.45f;
             var bola = FabricaPersonajes.CrearBolaNieve(inicio);
             Physics.IgnoreCollision(bola.GetComponent<Collider>(), controlador);
             bola.Origen = transform.position;
