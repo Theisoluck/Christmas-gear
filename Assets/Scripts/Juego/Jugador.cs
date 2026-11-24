@@ -30,7 +30,8 @@ namespace ChristmasGear.Juego
         public bool Corriendo { get; private set; }
         public bool Moviendose { get; private set; }
         public string AccionDisponible { get; private set; } = "";
-        public Vector3 Centro => transform.position + Vector3.up * (controlador.height * 0.5f);
+        /// Punto que los guardias intentan ver: la parte alta de Dorian según su postura.
+        public Vector3 Centro => transform.position + Vector3.up * (controlador.height * 0.85f);
 
         CharacterController controlador;
         readonly RetencionDireccion retencion = new RetencionDireccion();
