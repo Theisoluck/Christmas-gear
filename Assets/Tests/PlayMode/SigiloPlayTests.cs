@@ -99,6 +99,32 @@ namespace ChristmasGear.Tests
         }
 
         [UnityTest]
+        public IEnumerator VistazoBreveAlEsconderse_NoAnulaElEscondite()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var j = CrearJugador(new Vector3(0, 0, 9f));
+            var e = FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 9f), new Vector3(2, 1.5f, 2));
+            yield return null;
+            yield return null;
+            Assert.IsTrue(g.ViendoJugador);
+            Assert.Less(g.Sospecha, CerebroGuardia.UmbralSospecha);
+            j.Esconderse(e);
+            Assert.IsTrue(j.EscondidoEfectivo);
+        }
+
+        [UnityTest]
+        public IEnumerator AgachadoDetrasDeUnArbusto_ElGuardiaNoLoVe()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.3f, 2));
+            var j = CrearJugador(new Vector3(0, 0, 4.6f));
+            j.ForzarPostura(Postura.Agachado);
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(g.ViendoJugador);
+            Assert.AreEqual(EstadoGuardia.Patrullando, g.Estado);
+        }
+
+        [UnityTest]
         public IEnumerator JugadorArrastradoLejos_NoLoDetecta()
         {
             var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);

@@ -21,9 +21,29 @@ namespace ChristmasGear.Juego
 
         static bool creados;
 
+        static InputAction[] Todas => new[] { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Avanzar, Pausa, Confirmar, Reiniciar, Titulo };
+
+        /// Sin recarga de dominio, las acciones sobreviven entre sesiones de Play aunque el Input System las desactive al salir.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ReiniciarEstatico() => Desechar();
+
+        static void Desechar()
+        {
+            if (!creados) return;
+            foreach (var a in Todas) a?.Dispose();
+            creados = false;
+        }
+
+        static bool TodasActivas()
+        {
+            foreach (var a in Todas) if (a == null || !a.enabled) return false;
+            return true;
+        }
+
         public static void Asegurar()
         {
-            if (creados) return;
+            if (creados && TodasActivas()) return;
+            Desechar();
             creados = true;
 
             Mover = new InputAction("Mover", InputActionType.Value);
@@ -48,8 +68,7 @@ namespace ChristmasGear.Juego
             Reiniciar = Boton("Reiniciar", "<Keyboard>/r");
             Titulo = Boton("Titulo", "<Keyboard>/t");
 
-            foreach (var a in new[] { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Avanzar, Pausa, Confirmar, Reiniciar, Titulo })
-                a.Enable();
+            foreach (var a in Todas) a.Enable();
         }
 
         static InputAction Boton(string nombre, string ruta) => new InputAction(nombre, InputActionType.Button, ruta);

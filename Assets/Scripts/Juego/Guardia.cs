@@ -62,9 +62,13 @@ namespace ChristmasGear.Juego
             BusRuido.AlEmitir -= AlOirRuido;
         }
 
+        /// Un guardia "vio" a Dorian si lo tiene a la vista y ya sospecha en serio o está alertado.
+        /// Un vistazo breve con poca sospecha no cuenta.
         public static bool AlgunoVeAlJugador()
         {
-            foreach (var g in Todos) if (g.ViendoJugador) return true;
+            foreach (var g in Todos)
+                if (g.ViendoJugador && (g.Sospecha >= CerebroGuardia.UmbralSospecha || g.Estado == EstadoGuardia.Alertado))
+                    return true;
             return false;
         }
 
@@ -130,6 +134,7 @@ namespace ChristmasGear.Juego
 
         static bool LineaLibre(Vector3 desde, Vector3 hasta, Transform objetivo)
         {
+            if (Escondite.BloqueaLinea(desde, hasta)) return false;
             if (!Physics.Linecast(desde, hasta, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return true;
             return hit.transform == objetivo || hit.transform.IsChildOf(objetivo);

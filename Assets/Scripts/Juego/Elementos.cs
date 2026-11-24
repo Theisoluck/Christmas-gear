@@ -33,6 +33,23 @@ namespace ChristmasGear.Juego
 
         public Bounds Limites => GetComponent<BoxCollider>().bounds;
 
+        /// Un arbusto tapa la vista de lo que está detrás. Si el objetivo está dentro del arbusto,
+        /// esa regla la decide Jugador.EscondidoEfectivo, así que aquí no bloquea.
+        public static bool BloqueaLinea(Vector3 desde, Vector3 hasta)
+        {
+            Vector3 d = hasta - desde;
+            float largo = d.magnitude;
+            if (largo < 0.001f) return false;
+            var rayo = new Ray(desde, d / largo);
+            foreach (var e in todos)
+            {
+                var b = e.Limites;
+                if (b.Contains(hasta) || b.Contains(desde)) continue;
+                if (b.IntersectRay(rayo, out float dist) && dist <= largo) return true;
+            }
+            return false;
+        }
+
         public static bool Contiene(Vector3 p)
         {
             foreach (var e in todos)
