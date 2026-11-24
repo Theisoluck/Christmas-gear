@@ -159,6 +159,13 @@ namespace ChristmasGear.EditorTools
             go.AddComponent<MonticuloNieve>();
         }
 
+        /// Montón de regalos donde Dorian toma la caja de regalo.
+        static void Regalos(float x, float z)
+        {
+            var m = FabricaPersonajes.CrearMontonRegalos(new Vector3(x, 0f, z));
+            m.transform.SetParent(nivel, true);
+        }
+
         static GameObject Volumen(string nombre, Vector3 centro, Vector3 tam)
         {
             var go = new GameObject(nombre);
@@ -225,6 +232,7 @@ namespace ChristmasGear.EditorTools
             Arbusto(-5f, 45f);
             Monticulo(3.5f, 23f);
             Monticulo(-5.5f, 39f);
+            Regalos(-2.5f, 26f);
             Suelo("RocaCobertura", new Vector3(0f, 0f, 34f), new Vector3(2.6f, 1.5f, 1.2f), Roca, true);
             Suelo("Roca", new Vector3(2.5f, 0f, 42f), new Vector3(1.6f, 1.7f, 1.6f), Roca, false, 30f);
         }
@@ -249,6 +257,7 @@ namespace ChristmasGear.EditorTools
             Suelo("Caja", new Vector3(-6f, 0f, 77f), new Vector3(1.2f, 1.5f, 1.2f), Caja, true);
             Arbusto(-12f, 80f, 2.2f);
             Monticulo(-12.5f, 56f);
+            Regalos(-12f, 60f);
 
             // Ruta este: arroyo congelado protegido por un banco de nieve, con un puente que obliga a arrastrarse.
             Bloque("Arroyo", new Vector3(14f, 0.01f, 69f), new Vector3(4f, 0.02f, 36f), Hielo);
@@ -294,6 +303,7 @@ namespace ChristmasGear.EditorTools
             Arbusto(9f, 122f);
             Arbusto(4.5f, 126.5f, 1.6f);
             Monticulo(-10f, 114f);
+            Regalos(-8f, 108f);
         }
 
         // ---------- decoración ----------
