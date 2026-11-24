@@ -173,9 +173,42 @@ namespace ChristmasGear.Juego
             anim.BrazoIzq = Brazo(cuerpo, -0.2f);
             anim.BrazoDer = Brazo(cuerpo, 0.2f);
 
+            // Caja de regalo que Dorian se pone encima. Cuelga de la raíz para no heredar la escala de la postura.
+            var caja = new GameObject("CajaRegalo").transform;
+            caja.SetParent(go.transform, false);
+            Regalo(caja, Vector3.zero, new Vector3(0.75f, 0.95f, 0.75f), Rojo);
+            caja.gameObject.SetActive(false);
+
             var j = go.AddComponent<Jugador>();
             j.Visual = visual;
+            j.CajaVisual = caja;
             return j;
+        }
+
+        /// Caja de regalo con base en pos: cuerpo de color, dos cintas cruzadas y un moño.
+        static void Regalo(Transform padre, Vector3 pos, Vector3 tam, Color color)
+        {
+            Pieza(PrimitiveType.Cube, padre, pos + new Vector3(0f, tam.y * 0.5f, 0f), tam, color);
+            Pieza(PrimitiveType.Cube, padre, pos + new Vector3(0f, tam.y * 0.5f, 0f), new Vector3(tam.x * 0.18f, tam.y + 0.01f, tam.z + 0.01f), Blanco);
+            Pieza(PrimitiveType.Cube, padre, pos + new Vector3(0f, tam.y * 0.5f, 0f), new Vector3(tam.x + 0.01f, tam.y + 0.01f, tam.z * 0.18f), Blanco);
+            float lazo = tam.x * 0.22f;
+            Pieza(PrimitiveType.Sphere, padre, pos + new Vector3(-lazo * 0.5f, tam.y + lazo * 0.3f, 0f), new Vector3(lazo, lazo * 0.6f, lazo * 0.6f), Blanco);
+            Pieza(PrimitiveType.Sphere, padre, pos + new Vector3(lazo * 0.5f, tam.y + lazo * 0.3f, 0f), new Vector3(lazo, lazo * 0.6f, lazo * 0.6f), Blanco);
+        }
+
+        /// Montón de regalos donde Dorian toma una caja con E. Solo tiene un volumen de activación, no bloquea el paso.
+        public static MontonRegalos CrearMontonRegalos(Vector3 pos)
+        {
+            var go = new GameObject("MontonRegalos");
+            go.transform.position = pos;
+            var zona = go.AddComponent<BoxCollider>();
+            zona.isTrigger = true;
+            zona.size = new Vector3(1.4f, 1f, 1.4f);
+            zona.center = new Vector3(0f, 0.5f, 0f);
+            Regalo(go.transform, new Vector3(-0.25f, 0f, 0.1f), new Vector3(0.5f, 0.45f, 0.5f), Rojo);
+            Regalo(go.transform, new Vector3(0.3f, 0f, -0.15f), new Vector3(0.4f, 0.35f, 0.4f), Verde);
+            Regalo(go.transform, new Vector3(-0.2f, 0.45f, 0.05f), new Vector3(0.32f, 0.3f, 0.32f), Amarillo);
+            return go.AddComponent<MontonRegalos>();
         }
 
         static Transform Pierna(Transform padre, float x)

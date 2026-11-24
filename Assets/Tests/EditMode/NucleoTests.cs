@@ -263,4 +263,17 @@ namespace ChristmasGear.Tests
             Assert.AreEqual(FaseAlerta.Normal, s.Fase);
         }
     }
+
+    public class CamuflajeTests
+    {
+        [Test] public void CajaQuieta_NoSeVe() => Assert.AreEqual(0f, Camuflaje.Alcance(10f, Postura.Agachado, false, true, false));
+        [Test] public void CajaEnMovimiento_AlcanceDeAgachado() => Assert.AreEqual(10f * Vision.FactorAgachado, Camuflaje.Alcance(10f, Postura.Agachado, false, true, true), 0.001f);
+        [Test] public void SinCaja_UsaLaPostura() => Assert.AreEqual(10f, Camuflaje.Alcance(10f, Postura.DePie, false, false, true));
+        [Test] public void Escondido_NoSeVeAunqueSeMueva() => Assert.AreEqual(0f, Camuflaje.Alcance(10f, Postura.DePie, true, false, true));
+        [Test] public void ConCaja_LaSospechaSubeALaMitad()
+        {
+            Assert.AreEqual(0.5f, Camuflaje.FactorSospecha(true));
+            Assert.AreEqual(1f, Camuflaje.FactorSospecha(false));
+        }
+    }
 }

@@ -106,7 +106,7 @@ namespace ChristmasGear.Juego
             }
 
             Vector3 ojos = transform.position + Vector3.up * AlturaOjos;
-            float alcance = Vision.AlcanceEfectivo(Alcance, j.Postura, j.EscondidoEfectivo);
+            float alcance = Camuflaje.Alcance(Alcance, j.Postura, j.EscondidoEfectivo, j.CajaEfectiva, j.Moviendose);
             if (Estado == EstadoGuardia.Alertado && alcance > 0f) alcance = Mathf.Max(alcance, Alcance * 1.2f);
 
             bool ve = alcance > 0f
@@ -115,7 +115,7 @@ namespace ChristmasGear.Juego
 
             ViendoJugador = ve;
             float distancia = Vector3.Distance(transform.position, j.transform.position);
-            float s = medidor.Actualizar(dt, ve, distancia, Mathf.Max(alcance, 0.01f));
+            float s = medidor.Actualizar(dt * (ve ? Camuflaje.FactorSospecha(j.CajaEfectiva) : 1f), ve, distancia, Mathf.Max(alcance, 0.01f));
             Cerebro.Percibir(ve, s, j.transform.position);
             if (ve && Estado == EstadoGuardia.Alertado) DirectorAlerta.Instancia.Avistamiento(j.transform.position);
 

@@ -13,6 +13,7 @@ namespace ChristmasGear.Juego
         public static InputAction Cobertura { get; private set; }
         public static InputAction Accion { get; private set; }
         public static InputAction Lanzar { get; private set; }
+        public static InputAction Caja { get; private set; }
         public static InputAction Avanzar { get; private set; }
         public static InputAction Pausa { get; private set; }
         public static InputAction Confirmar { get; private set; }
@@ -21,7 +22,7 @@ namespace ChristmasGear.Juego
 
         static bool creados;
 
-        static InputAction[] Todas => new[] { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Avanzar, Pausa, Confirmar, Reiniciar, Titulo };
+        static InputAction[] Todas => new[] { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Caja, Avanzar, Pausa, Confirmar, Reiniciar, Titulo };
 
         /// Sin recarga de dominio, las acciones sobreviven entre sesiones de Play aunque el Input System las desactive al salir.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -60,6 +61,7 @@ namespace ChristmasGear.Juego
             Cobertura = Boton("Cobertura", "<Keyboard>/q");
             Accion = Boton("Accion", "<Keyboard>/e");
             Lanzar = Boton("Lanzar", "<Keyboard>/f");
+            Caja = Boton("Caja", "<Keyboard>/g");
             Avanzar = Boton("Avanzar", "<Keyboard>/space");
             Avanzar.AddBinding("<Keyboard>/e");
             Pausa = Boton("Pausa", "<Keyboard>/escape");

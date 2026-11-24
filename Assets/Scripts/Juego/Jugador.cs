@@ -22,11 +22,18 @@ namespace ChristmasGear.Juego
         public bool LeerTeclado = true;
         public Transform Visual;
         public int BolasNieve;
+        /// Lleva una caja de regalo (puesta o no).
+        public bool TieneCaja;
+        public Transform CajaVisual;
 
         public Postura Postura { get; private set; } = Postura.DePie;
         public bool Escondido { get; private set; }
         public bool EscondidoEfectivo => Escondido && !vistoAlEsconderse;
         public bool EnCobertura { get; private set; }
+        /// Tiene la caja de regalo puesta encima.
+        public bool ConCaja { get; private set; }
+        /// La caja protege si nadie lo vio ponérsela y la alerta no está activa.
+        public bool CajaEfectiva => ConCaja && !vistoConCaja && !(DirectorAlerta.Existe && DirectorAlerta.Instancia.Fase == FaseAlerta.Alerta);
         public bool Corriendo { get; private set; }
         public bool Moviendose { get; private set; }
         public string AccionDisponible { get; private set; } = "";
@@ -36,6 +43,8 @@ namespace ChristmasGear.Juego
         CharacterController controlador;
         readonly RetencionDireccion retencion = new RetencionDireccion();
         bool vistoAlEsconderse;
+        bool vistoConCaja;
+        MontonRegalos montonCerca;
         Vector3 normalCobertura;
         float velocidadVertical;
         float tiempoRuido;
@@ -62,16 +71,24 @@ namespace ChristmasGear.Juego
 
             if (!LeerTeclado) return;
 
-            if (Controles.Presionado(Controles.Agacharse))
-                CambiarPostura(Postura == Postura.DePie ? Postura.Agachado : Postura == Postura.Agachado ? Postura.DePie : Postura.Agachado);
-            if (Controles.Presionado(Controles.Arrastrarse))
-                CambiarPostura(Postura == Postura.Arrastrado ? Postura.Agachado : Postura.Arrastrado);
-            if (Controles.Presionado(Controles.Cobertura))
-                AlternarCobertura();
+            if (Controles.Presionado(Controles.Caja))
+            {
+                if (ConCaja) QuitarseCaja();
+                else PonerseCaja();
+            }
+            if (!ConCaja)
+            {
+                if (Controles.Presionado(Controles.Agacharse))
+                    CambiarPostura(Postura == Postura.DePie ? Postura.Agachado : Postura == Postura.Agachado ? Postura.DePie : Postura.Agachado);
+                if (Controles.Presionado(Controles.Arrastrarse))
+                    CambiarPostura(Postura == Postura.Arrastrado ? Postura.Agachado : Postura.Arrastrado);
+                if (Controles.Presionado(Controles.Cobertura))
+                    AlternarCobertura();
+                if (Controles.Presionado(Controles.Lanzar))
+                    Lanzar();
+            }
             if (Controles.Presionado(Controles.Accion))
                 Accion();
-            if (Controles.Presionado(Controles.Lanzar))
-                Lanzar();
 
             Mover(Controles.Direccion(), Controles.Mantenido(Controles.Correr), dt);
         }
@@ -91,7 +108,7 @@ namespace ChristmasGear.Juego
             }
 
             Moviendose = dir.sqrMagnitude > 0.0001f;
-            Corriendo = Moviendose && correr && Postura == Postura.DePie && !EnCobertura;
+            Corriendo = Moviendose && correr && Postura == Postura.DePie && !EnCobertura && !ConCaja;
 
             float vel = Postura switch
             {
@@ -176,21 +193,25 @@ namespace ChristmasGear.Juego
         void BuscarCercanos()
         {
             monticuloCerca = null;
+            montonCerca = null;
             int n = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.4f, 1.1f, buffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
             for (int i = 0; i < n; i++)
             {
                 if (monticuloCerca == null) monticuloCerca = buffer[i].GetComponentInParent<MonticuloNieve>();
+                if (montonCerca == null) montonCerca = buffer[i].GetComponentInParent<MontonRegalos>();
             }
 
-            if (GuardiaGolpeable() != null) AccionDisponible = "E: Golpear";
+            if (!ConCaja && GuardiaGolpeable() != null) AccionDisponible = "E: Golpear";
             else if (monticuloCerca != null && BolasNieve < MaxBolas) AccionDisponible = "E: Recoger nieve";
+            else if (montonCerca != null && !TieneCaja) AccionDisponible = "E: Tomar caja de regalo";
             else AccionDisponible = "";
         }
 
         void Accion()
         {
-            if (IntentarGolpe()) return;
-            if (monticuloCerca != null && BolasNieve < MaxBolas) BolasNieve = MaxBolas;
+            if (!ConCaja && IntentarGolpe()) return;
+            if (monticuloCerca != null && BolasNieve < MaxBolas) { BolasNieve = MaxBolas; return; }
+            TomarCaja();
         }
 
         Guardia GuardiaGolpeable()
@@ -246,8 +267,42 @@ namespace ChristmasGear.Juego
             }
         }
 
-        /// Al terminar una alerta, los guardias olvidan haberlo visto entrar al escondite.
-        public void OlvidarVisto() => vistoAlEsconderse = false;
+        /// Al terminar una alerta, los guardias olvidan haberlo visto entrar al escondite o ponerse la caja.
+        public void OlvidarVisto()
+        {
+            vistoAlEsconderse = false;
+            vistoConCaja = false;
+        }
+
+        /// Junto a un montón de regalos toma una caja. Solo lleva una.
+        public bool TomarCaja()
+        {
+            if (TieneCaja || montonCerca == null) return false;
+            TieneCaja = true;
+            return true;
+        }
+
+        /// Se pone la caja encima: pasa a agachado y su modelo queda oculto bajo la caja.
+        public bool PonerseCaja()
+        {
+            if (!TieneCaja || ConCaja) return false;
+            if (Postura != Postura.Agachado && !CambiarPostura(Postura.Agachado)) return false;
+            vistoConCaja = Guardia.AlgunoVeAlJugador();
+            EnCobertura = false;
+            ConCaja = true;
+            if (Visual != null) Visual.gameObject.SetActive(false);
+            if (CajaVisual != null) CajaVisual.gameObject.SetActive(true);
+            return true;
+        }
+
+        public void QuitarseCaja()
+        {
+            if (!ConCaja) return;
+            ConCaja = false;
+            vistoConCaja = false;
+            if (Visual != null) Visual.gameObject.SetActive(true);
+            if (CajaVisual != null) CajaVisual.gameObject.SetActive(false);
+        }
 
         void AlternarCobertura()
         {
@@ -283,7 +338,7 @@ namespace ChristmasGear.Juego
 
         void Lanzar()
         {
-            if (BolasNieve <= 0 || Escondido) return;
+            if (BolasNieve <= 0 || Escondido || ConCaja) return;
             BolasNieve--;
             Vector3 frente = transform.forward;
             Vector3 inicio = transform.position + Vector3.up * 1.05f + frente * 0.45f;

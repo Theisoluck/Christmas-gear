@@ -96,15 +96,19 @@ namespace ChristmasGear.Juego
             var j = Jugador.Actual;
             if (j != null)
             {
-                string postura = j.Escondido ? "Escondido" : j.EnCobertura ? "En cobertura" : j.Postura switch
+                string postura = j.Escondido ? "Escondido" : j.ConCaja ? "Con caja" : j.EnCobertura ? "En cobertura" : j.Postura switch
                 {
                     Postura.Agachado => "Agachado",
                     Postura.Arrastrado => "Arrastrado",
                     _ => j.Corriendo ? "Corriendo" : "De pie"
                 };
-                Caja(new Rect(10, Alto - 46, 130, 36), new Color(0f, 0f, 0f, 0.5f));
-                Etiqueta(new Rect(16, Alto - 44, 120, 16), postura, texto, Color.white);
-                Etiqueta(new Rect(16, Alto - 28, 120, 16), $"Nieve: {j.BolasNieve}/{Jugador.MaxBolas}", texto, new Color(0.8f, 0.9f, 1f));
+                bool avisoCaja = j.TieneCaja && !j.ConCaja;
+                float alto = avisoCaja ? 52 : 36;
+                Caja(new Rect(10, Alto - 10 - alto, 130, alto), new Color(0f, 0f, 0f, 0.5f));
+                Etiqueta(new Rect(16, Alto - 8 - alto, 120, 16), postura, texto, Color.white);
+                Etiqueta(new Rect(16, Alto - alto + 8, 120, 16), $"Nieve: {j.BolasNieve}/{Jugador.MaxBolas}", texto, new Color(0.8f, 0.9f, 1f));
+                if (avisoCaja)
+                    Etiqueta(new Rect(16, Alto - 28, 120, 16), "Caja: G", texto, new Color(1f, 0.75f, 0.75f));
                 if (!string.IsNullOrEmpty(j.AccionDisponible))
                     Etiqueta(new Rect(0, Alto - 40, anchoVirtual, 20), j.AccionDisponible, centro, new Color(1f, 0.95f, 0.6f));
             }

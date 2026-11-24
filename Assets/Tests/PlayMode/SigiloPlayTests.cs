@@ -31,6 +31,7 @@ namespace ChristmasGear.Tests
             foreach (var g in Object.FindObjectsByType<Guardia>()) Object.Destroy(g.gameObject);
             foreach (var e in Object.FindObjectsByType<Escondite>()) Object.Destroy(e.gameObject);
             foreach (var d in Object.FindObjectsByType<DirectorAlerta>()) Object.Destroy(d.gameObject);
+            foreach (var m in Object.FindObjectsByType<MontonRegalos>()) Object.Destroy(m.gameObject);
             Object.Destroy(raiz);
             yield return null;
         }
@@ -162,6 +163,40 @@ namespace ChristmasGear.Tests
             for (int i = 0; i < 5; i++) { j.Mover(new Vector2(0, 1), false, 0.05f); yield return null; }
             Assert.IsTrue(j.Escondido);
             Assert.Greater(j.transform.position.z, antes.z + 0.1f);
+        }
+
+        [UnityTest]
+        public IEnumerator JuntoAUnMonton_TomaUnaCaja()
+        {
+            FabricaPersonajes.CrearMontonRegalos(new Vector3(0, 0, 0.5f));
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Assert.IsTrue(j.TomarCaja());
+            Assert.IsTrue(j.TieneCaja);
+            Assert.IsFalse(j.TomarCaja(), "Solo lleva una");
+        }
+
+        [UnityTest]
+        public IEnumerator CajaQuietaFrenteAlGuardia_NoLoDescubre()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var j = CrearJugador(new Vector3(0, 0, 4f));
+            j.TieneCaja = true;
+            Assert.IsTrue(j.PonerseCaja());
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsFalse(g.ViendoJugador);
+            Assert.AreEqual(EstadoGuardia.Patrullando, g.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator PonerseLaCajaArrastrado_PasaAAgachado()
+        {
+            var j = CrearJugador(Vector3.zero);
+            j.ForzarPostura(Postura.Arrastrado);
+            j.TieneCaja = true;
+            yield return null;
+            Assert.IsTrue(j.PonerseCaja());
+            Assert.AreEqual(Postura.Agachado, j.Postura);
         }
     }
 }
