@@ -20,7 +20,7 @@ La primera entrega es para la Unidad 3 de Desarrollo de Videojuegos (UTEZ). No h
 - Apariencia 3D de la época de PlayStation 1 con modelos originales.
 - Se juega solo con teclado en una laptop común, a 60 cuadros por segundo.
 
-**No objetivos de esta entrega** (quedan para después, no se descartan del juego): jefes, disfraces, inventario completo, otros objetos (cuerda, dulces, llaves, petardos, bastón, dispositivo contra cámaras), cámaras de seguridad, refuerzos y bloqueos de ruta, cinemáticas largas, música original, bosque con cambios permanentes, coleccionables, guardado en disco, escenarios de base y fábrica, gamepad.
+**No objetivos de esta entrega** (quedan para después, no se descartan del juego): jefes, disfraces, inventario completo, otros objetos (cuerda, dulces, llaves, petardos, bastón, dispositivo contra cámaras), cámaras de seguridad, refuerzos y bloqueos de ruta, cinemáticas largas, música original (salvo la pista de suspenso de la alerta, sección 10), bosque con cambios permanentes, coleccionables, guardado en disco, escenarios de base y fábrica, gamepad.
 
 **Antiobjetivos** (fallaría aunque funcione):
 - Que se sienta como un shooter o que Dorian parezca un soldado experto o con poderes.
@@ -55,19 +55,21 @@ Movimiento relativo a la cámara: "adelante" lleva a Dorian hacia el fondo de la
 | Agacharse / levantarse | C |
 | Arrastrarse / volver a agacharse | Z (desde agachado) |
 | Pegarse a una cobertura / soltarse | Q (junto a una superficie marcada como cobertura) |
-| Golpe por la espalda, recoger nieve, entrar o salir de un escondite | E (contextual) |
+| Golpe por la espalda, recoger nieve, tomar una caja de regalo | E (contextual) |
 | Lanzar bola de nieve | F |
+| Ponerse o quitarse la caja de regalo | G |
 | Avanzar diálogo de radio | Espacio o E |
 | Pausa | Esc |
 
-Las teclas se definen en un asset de Input System para poder cambiarlas sin tocar código. Rodar no se incluye.
+Las teclas se definen en un asset de Input System para poder cambiarlas sin tocar código. Rodar no se incluye. Entrar o salir de un arbusto no usa tecla (sección 6.1).
 
 ## 6. Sistemas de juego
 
 ### 6.1 Posturas y movimiento de Dorian
 - Caminar (velocidad base), correr (más rápido y más ruidoso), agachado (lento, silencioso, más difícil de ver), arrastrado (muy lento, silencioso, casi invisible a distancia, cabe bajo huecos marcados).
 - Pegado a cobertura: se desliza a lo largo de la superficie y queda fuera de la vista de quien está del otro lado.
-- Escondite (arbustos densos): Dorian entra con E y es invisible mientras un guardia no lo haya visto entrar.
+- Escondite (arbustos densos): Dorian queda escondido al entrar caminando, sin tecla, y puede moverse dentro. Se ve más oscuro. Es invisible mientras un guardia no lo haya visto entrar. Al salir vuelve a ser visible.
+- Caja de regalo: Dorian toma una (solo una) con E junto a un montón de regalos y se la pone o se la quita con G. Con la caja va agachado, no corre, no lanza nieve ni golpea. Quieto no lo ven. Moviéndose lo ven como si estuviera agachado y la sospecha sube a la mitad de velocidad. No sirve si un guardia lo vio ponérsela o durante la fase de Alerta. Hay montones en el sendero, el puesto de vigilancia y pasando la valla.
 - Física con CharacterController. Sin salto.
 
 ### 6.2 Cámara
@@ -76,8 +78,7 @@ Las teclas se definen en un asset de Input System para poder cambiarlas sin toca
 
 ### 6.2.1 Radar
 - Pedido por Axel el 2026-11-24: radar pixelado en la esquina superior derecha, con el norte arriba y centrado un poco por delante de Dorian.
-- Muestra obstáculos, pasos que se cruzan agachado o arrastrándose, escondites, a Dorian, a los guardias con su cono de visión (rojo en patrulla, amarillo con sospecha o búsqueda, rojo intenso en alerta, gris si están inconscientes) y la ruta sugerida hasta la puerta de la base (tramo por recorrer en amarillo, recorrido en tono apagado).
-- Ruta sugerida: bajo el tronco caído, entre los arbustos, por las cajas del oeste, bajo el hueco de la valla y hasta la puerta.
+- Muestra obstáculos, pasos que se cruzan agachado o arrastrándose, escondites, a Dorian, a los guardias con su cono de visión (rojo en patrulla, amarillo con sospecha o búsqueda, rojo intenso en alerta, gris si están inconscientes) y la meta (la puerta de la base). No dibuja una ruta sugerida.
 - Cortes instantáneos entre zonas, con margen para que no parpadee si Dorian se queda en el borde.
 
 ### 6.3 Guardias: percepción
@@ -104,7 +105,8 @@ Movimiento de los guardias con NavMesh.
 - Bolas de nieve: Dorian lleva hasta 3 y las recoge en montículos de nieve con E. F las lanza en arco hacia donde mira. Si caen, hacen ruido y atraen guardias (distracción). Si golpean a un guardia, lo ponen en Sospechando hacia el origen. No noquean.
 
 ### 6.6 Derrota y puntos de control
-- Ser atrapado por un guardia en Alertado provoca una pantalla breve de derrota y el reinicio desde el último punto de control.
+- Taser: un guardia en Alertado que ve a Dorian a 4 m o menos se detiene y carga el taser 0.8 s (chispa azul que parpadea en la mano y zumbido). Si sigue viéndolo a 5 m o menos, dispara un rayo y lo atrapa. Si Dorian rompe la línea de visión, se aleja más de 5 m o se esconde de verdad, falla y el guardia espera 1.5 s antes de intentarlo otra vez. Noquearlo cancela la carga.
+- Ser atrapado por un guardia en Alertado (por contacto o por el taser) provoca una pantalla breve de derrota y el reinicio desde el último punto de control.
 - De 2 a 3 puntos de control invisibles por volumen, al entrar a ciertas zonas. Al reiniciar se restablecen guardias y bolas de nieve al estado de ese punto.
 - Sin guardado en disco en esta entrega. Esto cierra la decisión pendiente 7 solo para la U3.
 
@@ -115,7 +117,7 @@ Movimiento de los guardias con NavMesh.
 
 ### 6.8 Interfaz
 - Pantalla de título: Jugar y Salir. Pausa: Continuar, Reiniciar desde punto de control y Salir al título.
-- HUD mínimo: icono de postura, número de bolas de nieve, aviso de acción contextual ("E: Golpear") y fase de alerta con temporizador. Sin radar.
+- HUD mínimo: postura (incluye "Escondido" y "Con caja"), número de bolas de nieve, "Caja: G" si lleva una caja sin ponérsela, aviso de acción contextual ("E: Golpear") y fase de alerta con temporizador. El radar va aparte (sección 6.2.1).
 - Pantalla final: "Fin de la demo" al llegar a la puerta de la base.
 
 ## 7. Nivel: bosque nevado
@@ -146,9 +148,11 @@ Total: 4 guardias. La distribución exacta se ajusta al probarlo.
 
 ## 10. Audio
 
-- Efectos básicos: pasos en nieve según postura, viento ambiental, aviso de sospecha, aviso de alerta, golpe, impacto de bola de nieve y sonido de radio. Todos originales, generados por script o sintetizados. No se usan sonidos de MGS.
-- El sonido ayuda a ubicar a los guardias: los pasos de los guardias se oyen en 3D.
-- Música: Pendiente. Fuera de esta entrega salvo una pista ambiental simple si da tiempo.
+Todo el audio se sintetiza por código (`Sintetizador.cs`), sin archivos externos ni sonidos de MGS. `DirectorAudio` lo reproduce.
+
+- Hecho: pasos de Dorian según postura (correr suena más fuerte y seguido, con la caja casi no suena), pasos de los guardias en 3D, zumbido de carga y disparo del taser.
+- Hecho: música de suspenso en bucle de 8 s que entra durante la alerta y la evasión, y baja al volver a Normal, en pausa o con la radio.
+- Pendiente: viento ambiental, avisos de sospecha y alerta, golpe, impacto de bola de nieve y sonido de radio.
 
 ## 11. Construcción y verificación
 
