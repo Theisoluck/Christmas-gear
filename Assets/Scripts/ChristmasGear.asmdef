@@ -1,0 +1,6 @@
+{
+    "name": "ChristmasGear",
+    "rootNamespace": "ChristmasGear",
+    "references": ["Unity.InputSystem", "Unity.AI.Navigation"],
+    "autoReferenced": true
+}

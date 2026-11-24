@@ -1,0 +1,6 @@
+{
+    "name": "ChristmasGear.Editor",
+    "rootNamespace": "ChristmasGear.Editor",
+    "references": ["ChristmasGear", "Unity.AI.Navigation", "Unity.AI.Navigation.Editor", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+    "includePlatforms": ["Editor"]
+}
