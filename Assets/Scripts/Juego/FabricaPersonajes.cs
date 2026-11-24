@@ -36,6 +36,56 @@ namespace ChristmasGear.Juego
             return m;
         }
 
+        /// Opacidad de lo que se vuelve transparente cuando tapa a Dorian.
+        public const float Alfa = 0.2f;
+        static readonly Dictionary<Material, Material> transparentes = new Dictionary<Material, Material>();
+
+        /// Versión semitransparente de un material. En el editor (fuera de juego) se guarda junto a los demás
+        /// para que la escena la referencie y el ejecutable incluya la variante transparente del shader.
+        public static Material Transparente(Material opaco)
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                string ruta = $"Assets/Art/Materiales/{opaco.name}_T.mat";
+                var existente = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(ruta);
+                if (existente != null)
+                {
+                    HacerTransparente(existente);
+                    UnityEditor.EditorUtility.SetDirty(existente);
+                    return existente;
+                }
+                var nuevo = new Material(opaco);
+                HacerTransparente(nuevo);
+                UnityEditor.AssetDatabase.CreateAsset(nuevo, ruta);
+                return nuevo;
+            }
+#endif
+            if (transparentes.TryGetValue(opaco, out var t) && t != null) return t;
+            t = new Material(opaco) { name = opaco.name + "_T" };
+            HacerTransparente(t);
+            transparentes[opaco] = t;
+            return t;
+        }
+
+        static void HacerTransparente(Material t)
+        {
+            t.SetFloat("_Surface", 1f);
+            t.SetFloat("_Blend", 0f);
+            t.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            t.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            t.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            t.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            t.SetFloat("_ZWrite", 0f);
+            t.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            t.SetOverrideTag("RenderType", "Transparent");
+            t.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            Color c = t.HasProperty("_BaseColor") ? t.GetColor("_BaseColor") : t.color;
+            c.a = Alfa;
+            if (t.HasProperty("_BaseColor")) t.SetColor("_BaseColor", c);
+            t.color = c;
+        }
+
         public static Material Crear(Color c, Patron p, float repeticion)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));

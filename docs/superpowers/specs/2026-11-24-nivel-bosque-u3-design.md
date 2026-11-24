@@ -71,8 +71,13 @@ Las teclas se definen en un asset de Input System para poder cambiarlas sin toca
 - Física con CharacterController. Sin salto.
 
 ### 6.2 Cámara
-- Cambio pedido por Axel el 2026-11-24: la cámara por defecto es en tercera persona desde arriba, con ángulo fijo (unos 57 grados hacia abajo, sin girar con Dorian), que lo sigue con suavidad y adelanta el encuadre hacia donde camina. Lo que se interpone entre la cámara y Dorian se oculta y deja su sombra.
+- Cambio pedido por Axel el 2026-11-24: la cámara por defecto es en tercera persona desde arriba, con ángulo fijo (unos 57 grados hacia abajo, sin girar con Dorian), que lo sigue con suavidad y adelanta el encuadre hacia donde camina. Lo grande que se interpone entre la cámara y Dorian, o que queda encima de él (techos, copas de los pinos), se vuelve semitransparente para indicar que está debajo y conserva su sombra.
 - Las zonas con volumen de activación siguen disponibles para encuadres especiales (fija, fija que mira a Dorian o que sigue con otro ángulo), pero el nivel actual no usa ninguna.
+
+### 6.2.1 Radar
+- Pedido por Axel el 2026-11-24: radar pixelado en la esquina superior derecha, con el norte arriba y centrado un poco por delante de Dorian.
+- Muestra obstáculos, pasos que se cruzan agachado o arrastrándose, escondites, a Dorian, a los guardias con su cono de visión (rojo en patrulla, amarillo con sospecha o búsqueda, rojo intenso en alerta, gris si están inconscientes) y la ruta sugerida hasta la puerta de la base (tramo por recorrer en amarillo, recorrido en tono apagado).
+- Ruta sugerida: bajo el tronco caído, entre los arbustos, por las cajas del oeste, bajo el hueco de la valla y hasta la puerta.
 - Cortes instantáneos entre zonas, con margen para que no parpadee si Dorian se queda en el borde.
 
 ### 6.3 Guardias: percepción

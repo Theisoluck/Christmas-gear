@@ -66,6 +66,7 @@ namespace ChristmasGear.Juego
 
             DibujarIconosGuardias(escala);
             DibujarHud(anchoVirtual);
+            if (estado != EstadoJuego.Fin) DibujarRadar(anchoVirtual);
 
             switch (estado)
             {
@@ -115,6 +116,17 @@ namespace ChristmasGear.Juego
                 Caja(new Rect(anchoVirtual * 0.5f - 90, 10, 180, 26), alerta ? new Color(0.6f, 0f, 0f, 0.8f) : new Color(0.6f, 0.35f, 0f, 0.8f));
                 Etiqueta(new Rect(anchoVirtual * 0.5f - 90, 10, 180, 26), t, centro, Color.white);
             }
+        }
+
+        /// Radar en la esquina superior derecha: un píxel de la textura por píxel del lienzo virtual.
+        void DibujarRadar(float anchoVirtual)
+        {
+            var radar = Radar.Actual;
+            if (radar == null || radar.Textura == null) return;
+            var r = new Rect(anchoVirtual - Radar.Tam - 12, 12, Radar.Tam, Radar.Tam);
+            Caja(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0.3f, 0.75f, 0.5f, 0.9f));
+            GUI.DrawTexture(r, radar.Textura);
+            Etiqueta(new Rect(r.x, r.yMax + 1, r.width, 14), "RADAR", centro, new Color(0.5f, 1f, 0.6f));
         }
 
         void DibujarIconosGuardias(float escala)

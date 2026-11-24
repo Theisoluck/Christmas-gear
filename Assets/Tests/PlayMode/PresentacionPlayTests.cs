@@ -125,29 +125,56 @@ namespace ChristmasGear.Tests
             Assert.AreEqual(rel.z, rel2.z, 1.5f, "La cámara siguió a Dorian");
         }
 
+        static bool Transparente(Renderer r) => r.sharedMaterial.renderQueue >= 3000 && r.sharedMaterial.color.a < 0.9f;
+
         [UnityTest]
-        public IEnumerator Camara_OcultaLaParedQueTapaADorian()
+        public IEnumerator Camara_TransparentaLaParedQueTapaADorian()
         {
             var j = FabricaPersonajes.CrearJugador(Vector3.zero);
             j.LeerTeclado = false;
             var muro = GameObject.CreatePrimitive(PrimitiveType.Cube);
             muro.transform.position = new Vector3(0f, 3f, -1f);
             muro.transform.localScale = new Vector3(6f, 6f, 0.4f);
-            // La física no sincroniza transformaciones sola: sin esto el muro recién creado no existe para el SphereCast
-            // hasta el siguiente paso de física (en el nivel los muros ya existen desde que carga la escena).
-            Physics.SyncTransforms();
             var r = muro.GetComponent<Renderer>();
+            var original = r.sharedMaterial;
             var cam = new GameObject("Camara").AddComponent<Camera>();
             cam.tag = "MainCamera";
             cam.gameObject.AddComponent<DirectorCamara>();
             yield return null;
             yield return null;
-            Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, r.shadowCastingMode, "El muro que tapa se oculta");
+            Assert.IsTrue(Transparente(r), "El muro que tapa se ve semitransparente");
+            Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On, r.shadowCastingMode, "Conserva su sombra");
 
             j.Colocar(new Vector3(20f, 0f, 0f), 0);
             yield return new WaitForSeconds(1.5f);
-            Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On, r.shadowCastingMode, "Vuelve a verse cuando ya no tapa");
+            Assert.AreSame(original, r.sharedMaterial, "Vuelve a su material cuando ya no tapa");
             Object.Destroy(muro);
+        }
+
+        [UnityTest]
+        public IEnumerator Camara_TransparentaElTechoSobreDorian()
+        {
+            var j = FabricaPersonajes.CrearJugador(Vector3.zero);
+            j.LeerTeclado = false;
+            // Techo alto y angosto en profundidad: la línea de la cámara pasa por delante, solo cubre a Dorian desde arriba.
+            var techo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            techo.transform.position = new Vector3(0f, 4f, 0.5f);
+            techo.transform.localScale = new Vector3(4f, 0.4f, 2f);
+            var r = techo.GetComponent<Renderer>();
+            var cam = new GameObject("Camara").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.gameObject.AddComponent<DirectorCamara>();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Transparente(r), "Lo que está encima de Dorian se transparenta");
+
+            var poste = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            poste.transform.position = new Vector3(3f, 0.3f, 3f);
+            poste.transform.localScale = new Vector3(0.3f, 0.6f, 0.3f);
+            yield return null;
+            Assert.IsFalse(Transparente(poste.GetComponent<Renderer>()), "Lo bajo y que no tapa se queda opaco");
+            Object.Destroy(techo);
+            Object.Destroy(poste);
         }
     }
 }

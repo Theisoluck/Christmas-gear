@@ -16,7 +16,7 @@ Juego 3D corto de sigilo navideño (Unidad 3, Desarrollo de Videojuegos, UTEZ). 
 - `Assets/Scripts/Juego`: componentes de escena (Jugador, Guardia, directores de alerta y cámara, GestorJuego, Interfaz IMGUI, FabricaPersonajes). Las teclas están en `Controles.cs`.
 - `Assets/Scripts/Editor/ConstructorNivel.cs`: arma `Assets/Scenes/Bosque.unity` desde código (menú Christmas Gear > Construir nivel del bosque). Para cambiar el nivel, edita este script y vuelve a construir: no edites la escena a mano.
 - Materiales generados en `Assets/Art/Materiales` y texturas pixeladas de 32 px en `Assets/Art/Texturas` (`Texturas.cs` las genera por código).
-- Personajes de piezas armados en `FabricaPersonajes.cs` y animados por código con `AnimadorPiezas.cs`. Cámara: `DirectorCamara.cs` (tercera persona desde arriba).
+- Personajes de piezas armados en `FabricaPersonajes.cs` y animados por código con `AnimadorPiezas.cs`. Cámara: `DirectorCamara.cs` (tercera persona desde arriba, transparenta lo que tapa a Dorian). Radar: `Radar.cs` con la ruta de `RutaGuia.cs`.
 
 ## Validar
 - Pruebas: Test Runner (EditMode `ChristmasGear.Tests.EditMode`, PlayMode `ChristmasGear.Tests.PlayMode`), o por Unity MCP si está encendido.

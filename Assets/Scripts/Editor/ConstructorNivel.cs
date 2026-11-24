@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChristmasGear.Juego;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -532,6 +533,19 @@ namespace ChristmasGear.EditorTools
             var gestorGo = new GameObject("GestorJuego");
             var gestor = gestorGo.AddComponent<GestorJuego>();
             gestorGo.AddComponent<Interfaz>();
+            gestorGo.AddComponent<Radar>();
+
+            // Ruta sugerida que marca el radar: bajo el tronco caído, entre los arbustos, por las cajas del oeste,
+            // bajo el hueco de la valla y hasta la puerta de la base.
+            var guia = new GameObject("RutaGuia").AddComponent<RutaGuia>();
+            guia.transform.SetParent(nivel, false);
+            guia.Puntos = new[]
+            {
+                new Vector3(0f, 0f, 2f), new Vector3(0f, 0f, 20f), new Vector3(-3.5f, 0f, 30f), new Vector3(-2.5f, 0f, 40f),
+                new Vector3(0f, 0f, 50f), new Vector3(-6f, 0f, 56f), new Vector3(-8.5f, 0f, 66f), new Vector3(-8f, 0f, 75f),
+                new Vector3(-11f, 0f, 84f), new Vector3(-10f, 0f, 96f), new Vector3(-10f, 0f, 101f), new Vector3(-8f, 0f, 108f),
+                new Vector3(-4f, 0f, 116f), new Vector3(-3f, 0f, 122f), new Vector3(0f, 0f, 126.5f)
+            };
 
             var radioInicial = new GameObject("RadioInicial").AddComponent<DisparadorRadio>();
             radioInicial.transform.SetParent(gestorGo.transform, false);
@@ -596,7 +610,14 @@ namespace ChristmasGear.EditorTools
             camGo.AddComponent<AudioListener>();
             // Tercera persona desde arriba que sigue a Dorian en todo el nivel (valores en DirectorCamara).
             // Para un encuadre especial en un tramo, se agrega una ZonaCamara con Zona(...).
-            camGo.AddComponent<DirectorCamara>();
+            var director = camGo.AddComponent<DirectorCamara>();
+            // Versión transparente de cada material del nivel, guardada como asset para que el ejecutable la incluya.
+            var opacos = new List<Material>();
+            foreach (var r in nivel.GetComponentsInChildren<MeshRenderer>())
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && !opacos.Contains(m)) opacos.Add(m);
+            director.Opacos = opacos.ToArray();
+            director.Transparentes = opacos.ConvertAll(Paleta.Transparente).ToArray();
             camGo.transform.SetPositionAndRotation(new Vector3(0f, 9.5f, -4f), Quaternion.Euler(57f, 0f, 0f));
         }
 
