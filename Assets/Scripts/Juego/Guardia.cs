@@ -1,0 +1,302 @@
+using System.Collections.Generic;
+using ChristmasGear.Nucleo;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace ChristmasGear.Juego
+{
+    /// Guardia de la corporación. Conecta CerebroGuardia con la escena: percepción, NavMesh y captura.
+    [RequireComponent(typeof(NavMeshAgent))]
+    public class Guardia : MonoBehaviour
+    {
+        public static readonly List<Guardia> Todos = new List<Guardia>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ReiniciarEstatico() => Todos.Clear();
+
+        public Vector3[] Ruta = new Vector3[0];
+        public float[] AngulosVigilancia = new float[0];
+        public float Alcance = 10f;
+        public float AnguloMedio = 50f;
+        public float VelPatrulla = 1.6f;
+        public float VelInvestigar = 2.4f;
+        public float VelPersecucion = 4.3f;
+        public float DistCaptura = 0.9f;
+        public float AlturaOjos = 1.7f;
+        public Transform Visual;
+
+        public CerebroGuardia Cerebro { get; } = new CerebroGuardia();
+        public EstadoGuardia Estado => Cerebro.Estado;
+        public float Sospecha => medidor.Valor;
+        public bool ViendoJugador { get; private set; }
+
+        readonly MedidorSospecha medidor = new MedidorSospecha();
+        NavMeshAgent agente;
+        CapsuleCollider capsula;
+        Vector3 puesto;
+        float yawPuesto;
+        int indiceRuta;
+        float tiempoPausa;
+        float tiempoVigilancia;
+        int indiceVigilancia;
+        bool reportado;
+        EstadoGuardia estadoAnterior;
+
+        void Awake()
+        {
+            agente = GetComponent<NavMeshAgent>();
+            capsula = GetComponent<CapsuleCollider>();
+            puesto = transform.position;
+            yawPuesto = transform.eulerAngles.y;
+        }
+
+        void OnEnable()
+        {
+            Todos.Add(this);
+            BusRuido.AlEmitir += AlOirRuido;
+        }
+
+        void OnDisable()
+        {
+            Todos.Remove(this);
+            BusRuido.AlEmitir -= AlOirRuido;
+        }
+
+        public static bool AlgunoVeAlJugador()
+        {
+            foreach (var g in Todos) if (g.ViendoJugador) return true;
+            return false;
+        }
+
+        void Update()
+        {
+            bool activo = GestorJuego.PermiteControl;
+            if (agente.isOnNavMesh) agente.isStopped = !activo;
+            if (!activo) return;
+
+            float dt = Time.deltaTime;
+            Percibir(dt);
+
+            bool llego = agente.isOnNavMesh && !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.15f;
+            Cerebro.Actualizar(dt, llego);
+
+            if (Estado != estadoAnterior)
+            {
+                if (Estado == EstadoGuardia.Alertado) DirectorAlerta.Instancia.Disparar(Cerebro.PuntoInteres);
+                if (estadoAnterior == EstadoGuardia.Inconsciente) Despertar();
+                estadoAnterior = Estado;
+            }
+
+            Actuar(dt, llego);
+            RevisarCaptura();
+        }
+
+        void Percibir(float dt)
+        {
+            var j = Jugador.Actual;
+            if (j == null || Estado == EstadoGuardia.Inconsciente)
+            {
+                ViendoJugador = false;
+                medidor.Actualizar(dt, false, 0f, 1f);
+                return;
+            }
+
+            Vector3 ojos = transform.position + Vector3.up * AlturaOjos;
+            float alcance = Vision.AlcanceEfectivo(Alcance, j.Postura, j.EscondidoEfectivo);
+            if (Estado == EstadoGuardia.Alertado && alcance > 0f) alcance = Mathf.Max(alcance, Alcance * 1.2f);
+
+            bool ve = alcance > 0f
+                && Vision.Ve(ojos, transform.forward, j.Centro, alcance, AnguloMedio)
+                && LineaLibre(ojos, j.Centro, j.transform);
+
+            ViendoJugador = ve;
+            float distancia = Vector3.Distance(transform.position, j.transform.position);
+            float s = medidor.Actualizar(dt, ve, distancia, Mathf.Max(alcance, 0.01f));
+            Cerebro.Percibir(ve, s, j.transform.position);
+            if (ve && Estado == EstadoGuardia.Alertado) DirectorAlerta.Instancia.Avistamiento(j.transform.position);
+
+            foreach (var otro in Todos)
+            {
+                if (otro == this || otro.reportado || otro.Estado != EstadoGuardia.Inconsciente) continue;
+                Vector3 p = otro.transform.position + Vector3.up * 0.3f;
+                if (Escondite.Contiene(otro.transform.position)) continue;
+                if (Vision.Ve(ojos, transform.forward, p, Alcance * 0.8f, AnguloMedio) && LineaLibre(ojos, p, otro.transform))
+                {
+                    otro.reportado = true;
+                    Cerebro.VerCompaneroCaido(otro.transform.position);
+                }
+            }
+        }
+
+        static bool LineaLibre(Vector3 desde, Vector3 hasta, Transform objetivo)
+        {
+            if (!Physics.Linecast(desde, hasta, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                return true;
+            return hit.transform == objetivo || hit.transform.IsChildOf(objetivo);
+        }
+
+        void AlOirRuido(Vector3 pos, float radio)
+        {
+            if (Estado == EstadoGuardia.Alertado || Estado == EstadoGuardia.Inconsciente) return;
+            if (Ruido.Oye(transform.position, pos, radio)) Cerebro.OirRuido(pos);
+        }
+
+        /// Una bola de nieve le pegó: voltea hacia donde vino.
+        public void Golpeado(Vector3 origen)
+        {
+            if (Estado == EstadoGuardia.Alertado || Estado == EstadoGuardia.Inconsciente) return;
+            Cerebro.OirRuido(origen);
+        }
+
+        public void Noquear()
+        {
+            if (!Cerebro.Noquear()) return;
+            estadoAnterior = EstadoGuardia.Inconsciente;
+            medidor.Reiniciar();
+            ViendoJugador = false;
+            reportado = false;
+            if (agente.isOnNavMesh) agente.ResetPath();
+            if (Visual != null)
+            {
+                Visual.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                Visual.localPosition = new Vector3(0f, 0.35f, 0f);
+            }
+            if (capsula != null)
+            {
+                capsula.direction = 2;
+                capsula.center = new Vector3(0f, 0.35f, -0.6f);
+            }
+        }
+
+        void Despertar()
+        {
+            reportado = false;
+            if (Visual != null)
+            {
+                Visual.localRotation = Quaternion.identity;
+                Visual.localPosition = Vector3.zero;
+            }
+            if (capsula != null)
+            {
+                capsula.direction = 1;
+                capsula.center = new Vector3(0f, capsula.height * 0.5f, 0f);
+            }
+        }
+
+        void IrA(Vector3 destino, float velocidad)
+        {
+            if (!agente.isOnNavMesh) return;
+            agente.speed = velocidad;
+            agente.updateRotation = true;
+            if ((agente.destination - destino).sqrMagnitude > 0.04f || !agente.hasPath)
+                agente.SetDestination(destino);
+        }
+
+        void Detener()
+        {
+            if (agente.isOnNavMesh && agente.hasPath) agente.ResetPath();
+            agente.updateRotation = false;
+        }
+
+        void GirarHacia(float yaw, float dt, float velocidad = 180f)
+        {
+            float actual = transform.eulerAngles.y;
+            transform.rotation = Quaternion.Euler(0f, Mathf.MoveTowardsAngle(actual, yaw, velocidad * dt), 0f);
+        }
+
+        void MirarA(Vector3 punto, float dt)
+        {
+            Vector3 d = punto - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.01f) GirarHacia(Quaternion.LookRotation(d).eulerAngles.y, dt);
+        }
+
+        void Actuar(float dt, bool llego)
+        {
+            switch (Estado)
+            {
+                case EstadoGuardia.Patrullando:
+                case EstadoGuardia.Regresando:
+                    Patrullar(dt, llego);
+                    break;
+                case EstadoGuardia.Sospechando:
+                    Detener();
+                    MirarA(Cerebro.PuntoInteres, dt);
+                    break;
+                case EstadoGuardia.Investigando:
+                    if (!llego) IrA(Cerebro.PuntoInteres, VelInvestigar);
+                    else { Detener(); GirarHacia(transform.eulerAngles.y + 90f, dt, 90f); }
+                    break;
+                case EstadoGuardia.Alertado:
+                    IrA(Cerebro.PuntoInteres, VelPersecucion);
+                    if (ViendoJugador) MirarA(Cerebro.PuntoInteres, dt);
+                    break;
+                case EstadoGuardia.Buscando:
+                    if (llego || !agente.hasPath)
+                    {
+                        Vector3 azar = Cerebro.PuntoInteres + new Vector3(Random.Range(-5f, 5f), 0f, Random.Range(-5f, 5f));
+                        if (NavMesh.SamplePosition(azar, out var hit, 3f, NavMesh.AllAreas)) IrA(hit.position, VelInvestigar);
+                    }
+                    break;
+                case EstadoGuardia.Inconsciente:
+                    Detener();
+                    break;
+            }
+        }
+
+        void Patrullar(float dt, bool llego)
+        {
+            if (Ruta != null && Ruta.Length >= 2)
+            {
+                Vector3 objetivo = Ruta[indiceRuta];
+                Vector3 plano = objetivo - transform.position;
+                plano.y = 0f;
+                if (plano.magnitude > 0.4f)
+                {
+                    IrA(objetivo, VelPatrulla);
+                    return;
+                }
+                Detener();
+                tiempoPausa += dt;
+                if (tiempoPausa >= 1.5f)
+                {
+                    tiempoPausa = 0f;
+                    indiceRuta = (indiceRuta + 1) % Ruta.Length;
+                }
+                return;
+            }
+
+            Vector3 aPuesto = puesto - transform.position;
+            aPuesto.y = 0f;
+            if (aPuesto.magnitude > 0.4f)
+            {
+                IrA(puesto, VelPatrulla);
+                return;
+            }
+            Detener();
+            if (AngulosVigilancia != null && AngulosVigilancia.Length > 0)
+            {
+                tiempoVigilancia += dt;
+                if (tiempoVigilancia >= 3f)
+                {
+                    tiempoVigilancia = 0f;
+                    indiceVigilancia = (indiceVigilancia + 1) % AngulosVigilancia.Length;
+                }
+                GirarHacia(AngulosVigilancia[indiceVigilancia], dt, 60f);
+            }
+            else
+            {
+                GirarHacia(yawPuesto, dt, 120f);
+            }
+        }
+
+        void RevisarCaptura()
+        {
+            if (Estado != EstadoGuardia.Alertado) return;
+            var j = Jugador.Actual;
+            if (j == null || j.EscondidoEfectivo) return;
+            if (Vector3.Distance(transform.position, j.transform.position) <= DistCaptura)
+                GestorJuego.Atrapar();
+        }
+    }
+}
