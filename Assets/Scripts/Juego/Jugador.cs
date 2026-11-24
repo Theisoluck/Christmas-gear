@@ -39,9 +39,10 @@ namespace ChristmasGear.Juego
         Vector3 normalCobertura;
         float velocidadVertical;
         float tiempoRuido;
-        Escondite esconditeCerca;
         MonticuloNieve monticuloCerca;
         readonly Collider[] buffer = new Collider[16];
+        MaterialPropertyBlock bloque;
+        const float FactorOscuro = 0.55f;
 
         void Awake()
         {
@@ -57,14 +58,9 @@ namespace ChristmasGear.Juego
             if (!GestorJuego.PermiteControl) return;
             float dt = Time.deltaTime;
             BuscarCercanos();
+            ActualizarEscondite();
 
             if (!LeerTeclado) return;
-
-            if (Escondido)
-            {
-                if (Controles.Presionado(Controles.Accion)) SalirDelEscondite();
-                return;
-            }
 
             if (Controles.Presionado(Controles.Agacharse))
                 CambiarPostura(Postura == Postura.DePie ? Postura.Agachado : Postura == Postura.Agachado ? Postura.DePie : Postura.Agachado);
@@ -179,27 +175,22 @@ namespace ChristmasGear.Juego
 
         void BuscarCercanos()
         {
-            esconditeCerca = null;
             monticuloCerca = null;
             int n = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.4f, 1.1f, buffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
             for (int i = 0; i < n; i++)
             {
-                if (esconditeCerca == null) esconditeCerca = buffer[i].GetComponentInParent<Escondite>();
                 if (monticuloCerca == null) monticuloCerca = buffer[i].GetComponentInParent<MonticuloNieve>();
             }
 
-            if (Escondido) AccionDisponible = "E: Salir del escondite";
-            else if (GuardiaGolpeable() != null) AccionDisponible = "E: Golpear";
+            if (GuardiaGolpeable() != null) AccionDisponible = "E: Golpear";
             else if (monticuloCerca != null && BolasNieve < MaxBolas) AccionDisponible = "E: Recoger nieve";
-            else if (esconditeCerca != null) AccionDisponible = "E: Esconderse";
             else AccionDisponible = "";
         }
 
         void Accion()
         {
             if (IntentarGolpe()) return;
-            if (monticuloCerca != null && BolasNieve < MaxBolas) { BolasNieve = MaxBolas; return; }
-            if (esconditeCerca != null) Esconderse(esconditeCerca);
+            if (monticuloCerca != null && BolasNieve < MaxBolas) BolasNieve = MaxBolas;
         }
 
         Guardia GuardiaGolpeable()
@@ -219,26 +210,40 @@ namespace ChristmasGear.Juego
             return true;
         }
 
-        public bool Esconderse(Escondite e)
+        /// Sin tecla: dentro de un arbusto Dorian se camufla y al salir deja de estarlo.
+        /// Si un guardia lo estaba viendo en serio al entrar, el escondite no sirve hasta que termine la alerta.
+        void ActualizarEscondite()
         {
-            if (e == null || Escondido) return false;
-            vistoAlEsconderse = Guardia.AlgunoVeAlJugador();
-            Escondido = true;
-            EnCobertura = false;
-            if (Postura == Postura.DePie) ForzarPostura(Postura.Agachado);
-            Vector3 c = e.Limites.center;
-            transform.position = new Vector3(c.x, transform.position.y, c.z);
-            Physics.SyncTransforms();
-            if (Visual != null) Visual.gameObject.SetActive(false);
-            return true;
+            bool dentro = Escondite.Contiene(transform.position + Vector3.up * 0.1f);
+            if (dentro == Escondido) return;
+            Escondido = dentro;
+            if (dentro)
+            {
+                vistoAlEsconderse = Guardia.AlgunoVeAlJugador();
+                EnCobertura = false;
+            }
+            else
+            {
+                vistoAlEsconderse = false;
+            }
+            Oscurecer(dentro);
         }
 
-        public void SalirDelEscondite()
+        /// Dentro del arbusto Dorian se ve más oscuro para que el jugador sepa dónde está.
+        void Oscurecer(bool oscuro)
         {
-            if (!Escondido) return;
-            Escondido = false;
-            vistoAlEsconderse = false;
-            if (Visual != null) Visual.gameObject.SetActive(true);
+            if (Visual == null) return;
+            if (bloque == null) bloque = new MaterialPropertyBlock();
+            foreach (var r in Visual.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!oscuro) { r.SetPropertyBlock(null); continue; }
+                var m = r.sharedMaterial;
+                if (m == null || !m.HasProperty("_BaseColor")) continue;
+                Color c = m.GetColor("_BaseColor");
+                bloque.Clear();
+                bloque.SetColor("_BaseColor", new Color(c.r * FactorOscuro, c.g * FactorOscuro, c.b * FactorOscuro, c.a));
+                r.SetPropertyBlock(bloque);
+            }
         }
 
         /// Al terminar una alerta, los guardias olvidan haberlo visto entrar al escondite.
@@ -273,6 +278,7 @@ namespace ChristmasGear.Juego
             transform.position = posicion;
             Physics.SyncTransforms();
             BolasNieve = bolas;
+            ActualizarEscondite();
         }
 
         void Lanzar()

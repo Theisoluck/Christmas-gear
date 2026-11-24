@@ -55,10 +55,10 @@ namespace ChristmasGear.Tests
         public IEnumerator JugadorEscondidoSinSerVisto_ElGuardiaNoLoVe()
         {
             var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 180f);
+            FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.5f, 2));
             var j = CrearJugador(new Vector3(0, 0, 3f));
-            var e = FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.5f, 2));
             yield return null;
-            Assert.IsTrue(j.Esconderse(e));
+            Assert.IsTrue(j.Escondido);
             g.transform.rotation = Quaternion.identity;
             yield return new WaitForSeconds(1f);
             Assert.IsTrue(j.EscondidoEfectivo);
@@ -71,10 +71,12 @@ namespace ChristmasGear.Tests
         {
             var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
             var j = CrearJugador(new Vector3(0, 0, 3f));
-            var e = FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.5f, 2));
+            FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 5f), new Vector3(2, 1.5f, 2));
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
-            j.Esconderse(e);
+            j.Colocar(new Vector3(0, 0, 5f), 0);
+            yield return null;
+            Assert.IsTrue(j.Escondido);
             Assert.IsFalse(j.EscondidoEfectivo);
         }
 
@@ -103,12 +105,13 @@ namespace ChristmasGear.Tests
         {
             var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
             var j = CrearJugador(new Vector3(0, 0, 9f));
-            var e = FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 9f), new Vector3(2, 1.5f, 2));
+            FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 11f), new Vector3(2, 1.5f, 2));
             yield return null;
             yield return null;
             Assert.IsTrue(g.ViendoJugador);
             Assert.Less(g.Sospecha, CerebroGuardia.UmbralSospecha);
-            j.Esconderse(e);
+            j.Colocar(new Vector3(0, 0, 11f), 0);
+            yield return null;
             Assert.IsTrue(j.EscondidoEfectivo);
         }
 
@@ -132,6 +135,33 @@ namespace ChristmasGear.Tests
             j.ForzarPostura(Postura.Arrastrado);
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(EstadoGuardia.Patrullando, g.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator EntrarAlArbusto_SeEscondeSinTecla_YSalirLoDescubre()
+        {
+            FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.3f, 2));
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Assert.IsFalse(j.Escondido);
+            j.Colocar(new Vector3(0, 0, 3f), 0);
+            yield return null;
+            Assert.IsTrue(j.Escondido);
+            j.Colocar(new Vector3(0, 0, 6f), 0);
+            yield return null;
+            Assert.IsFalse(j.Escondido);
+        }
+
+        [UnityTest]
+        public IEnumerator DentroDelArbusto_PuedeMoverse()
+        {
+            FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.3f, 2));
+            var j = CrearJugador(new Vector3(0, 0, 2.5f));
+            yield return null;
+            Vector3 antes = j.transform.position;
+            for (int i = 0; i < 5; i++) { j.Mover(new Vector2(0, 1), false, 0.05f); yield return null; }
+            Assert.IsTrue(j.Escondido);
+            Assert.Greater(j.transform.position.z, antes.z + 0.1f);
         }
     }
 }
