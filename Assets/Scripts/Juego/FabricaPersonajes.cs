@@ -265,7 +265,16 @@ namespace ChristmasGear.Juego
                 var hombro = Pivote(i == 0 ? "BrazoIzq" : "BrazoDer", cuerpo, new Vector3(x, 1.43f, 0f));
                 Pieza(PrimitiveType.Cube, hombro, new Vector3(0f, -0.31f, 0f), new Vector3(0.16f, 0.62f, 0.18f), Uniforme, patron: Patron.Tela);
                 Pieza(PrimitiveType.Cube, hombro, new Vector3(0f, -0.66f, 0f), new Vector3(0.14f, 0.1f, 0.14f), Negro);
-                if (i == 0) anim.BrazoIzq = hombro; else anim.BrazoDer = hombro;
+                if (i == 0) anim.BrazoIzq = hombro;
+                else
+                {
+                    anim.BrazoDer = hombro;
+                    // Taser en la mano derecha, con la chispa que parpadea mientras carga.
+                    Pieza(PrimitiveType.Cube, hombro, new Vector3(0f, -0.7f, 0.1f), new Vector3(0.06f, 0.06f, 0.22f), Negro);
+                    var chispa = Pieza(PrimitiveType.Sphere, hombro, new Vector3(0f, -0.7f, 0.23f), Vector3.one * 0.08f, new Color(0.5f, 0.85f, 1f));
+                    chispa.name = "Chispa";
+                    chispa.SetActive(false);
+                }
             }
             Pieza(PrimitiveType.Sphere, cuerpo, new Vector3(0f, 1.62f, 0f), new Vector3(0.32f, 0.34f, 0.32f), Negro, patron: Patron.Tela);
             Pieza(PrimitiveType.Cube, cuerpo, new Vector3(0f, 1.78f, 0f), new Vector3(0.38f, 0.14f, 0.4f), Uniforme, patron: Patron.Metal);

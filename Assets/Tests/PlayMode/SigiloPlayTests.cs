@@ -198,5 +198,54 @@ namespace ChristmasGear.Tests
             Assert.IsTrue(j.PonerseCaja());
             Assert.AreEqual(Postura.Agachado, j.Postura);
         }
+
+        [UnityTest]
+        public IEnumerator GuardiaAlertadoA3m_UsaElTaser()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var j = CrearJugador(new Vector3(0, 0, 3f));
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsTrue(j.Electrocutado);
+        }
+
+        [UnityTest]
+        public IEnumerator RomperLaLineaDeVision_HaceFallarElTaser()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var j = CrearJugador(new Vector3(0, 0, 3f));
+            yield return new WaitUntil(() => g.TaserCargando);
+            j.Colocar(new Vector3(0, 0, -12f), 0);
+            yield return new WaitForSeconds(0.9f);
+            Assert.IsFalse(j.Electrocutado);
+        }
+
+        [UnityTest]
+        public IEnumerator EscondidoDeVerdad_NoRecibeTaser()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 180f);
+            FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.3f, 2));
+            var j = CrearJugador(new Vector3(0, 0, 3f));
+            yield return null;
+            g.Cerebro.AlertaGlobal(j.transform.position);
+            g.transform.rotation = Quaternion.identity;
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsFalse(g.TaserCargando);
+            Assert.IsFalse(j.Electrocutado);
+        }
+
+        [UnityTest]
+        public IEnumerator NoquearAMitadDeLaCarga_CancelaElTaser()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var j = CrearJugador(new Vector3(0, 0, 3f));
+            yield return new WaitUntil(() => g.TaserCargando);
+            g.Cerebro.FinAlerta();
+            g.Noquear();
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(g.TaserCargando);
+            Assert.IsFalse(j.Electrocutado);
+        }
     }
 }

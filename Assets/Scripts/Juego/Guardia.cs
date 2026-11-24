@@ -29,8 +29,16 @@ namespace ChristmasGear.Juego
         public EstadoGuardia Estado => Cerebro.Estado;
         public float Sospecha => medidor.Valor;
         public bool ViendoJugador { get; private set; }
+        public bool TaserCargando => taser.Cargando;
+
+        static readonly Color ColorChispa = new Color(0.5f, 0.85f, 1f);
+        const float DuracionRayo = 0.25f;
 
         readonly MedidorSospecha medidor = new MedidorSospecha();
+        readonly CargaTaser taser = new CargaTaser();
+        Transform chispa;
+        LineRenderer rayo;
+        float tiempoRayo;
         NavMeshAgent agente;
         CapsuleCollider capsula;
         Vector3 puesto;
@@ -48,6 +56,29 @@ namespace ChristmasGear.Juego
             capsula = GetComponent<CapsuleCollider>();
             puesto = transform.position;
             yawPuesto = transform.eulerAngles.y;
+            chispa = Buscar(transform, "Chispa");
+            CrearRayo();
+        }
+
+        static Transform Buscar(Transform padre, string nombre)
+        {
+            foreach (var t in padre.GetComponentsInChildren<Transform>(true))
+                if (t.name == nombre) return t;
+            return null;
+        }
+
+        void CrearRayo()
+        {
+            var go = new GameObject("RayoTaser");
+            go.transform.SetParent(transform, false);
+            rayo = go.AddComponent<LineRenderer>();
+            rayo.positionCount = 2;
+            rayo.useWorldSpace = true;
+            rayo.startWidth = rayo.endWidth = 0.04f;
+            rayo.startColor = rayo.endColor = ColorChispa;
+            rayo.sharedMaterial = Paleta.Mat(ColorChispa);
+            rayo.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rayo.enabled = false;
         }
 
         void OnEnable()
@@ -74,6 +105,13 @@ namespace ChristmasGear.Juego
 
         void Update()
         {
+            // El rayo se ve aunque el juego se detenga al atrapar a Dorian: cuenta en tiempo real.
+            if (rayo.enabled)
+            {
+                tiempoRayo -= Time.unscaledDeltaTime;
+                if (tiempoRayo <= 0f) rayo.enabled = false;
+            }
+
             bool activo = GestorJuego.PermiteControl;
             if (agente.isOnNavMesh) agente.isStopped = !activo;
             if (!activo) return;
@@ -92,7 +130,34 @@ namespace ChristmasGear.Juego
             }
 
             Actuar(dt, llego);
+            ActualizarTaser(dt);
             RevisarCaptura();
+        }
+
+        void ActualizarTaser(float dt)
+        {
+            var j = Jugador.Actual;
+            ResultadoTaser r = ResultadoTaser.Nada;
+            if (j == null) taser.Reiniciar();
+            else
+            {
+                float distancia = Vector3.Distance(transform.position, j.transform.position);
+                r = taser.Actualizar(dt, Estado == EstadoGuardia.Alertado, ViendoJugador && !j.EscondidoEfectivo, distancia);
+            }
+
+            if (chispa != null)
+                chispa.gameObject.SetActive(taser.Cargando && Mathf.FloorToInt(Time.time / 0.05f) % 2 == 0);
+
+            if (r == ResultadoTaser.Disparo)
+            {
+                Vector3 origen = chispa != null ? chispa.position : transform.position + Vector3.up * 1f + transform.forward * 0.4f;
+                rayo.SetPosition(0, origen);
+                rayo.SetPosition(1, j.Centro);
+                rayo.enabled = true;
+                tiempoRayo = DuracionRayo;
+                j.Electrocutar();
+                GestorJuego.Atrapar();
+            }
         }
 
         void Percibir(float dt)
@@ -158,6 +223,8 @@ namespace ChristmasGear.Juego
             if (!Cerebro.Noquear()) return;
             estadoAnterior = EstadoGuardia.Inconsciente;
             medidor.Reiniciar();
+            taser.Reiniciar();
+            if (chispa != null) chispa.gameObject.SetActive(false);
             ViendoJugador = false;
             reportado = false;
             if (agente.isOnNavMesh) agente.ResetPath();
@@ -233,6 +300,12 @@ namespace ChristmasGear.Juego
                     else { Detener(); GirarHacia(transform.eulerAngles.y + 90f, dt, 90f); }
                     break;
                 case EstadoGuardia.Alertado:
+                    if (taser.Cargando && Jugador.Actual != null)
+                    {
+                        Detener();
+                        MirarA(Jugador.Actual.transform.position, dt);
+                        break;
+                    }
                     IrA(Cerebro.PuntoInteres, VelPersecucion);
                     if (ViendoJugador) MirarA(Cerebro.PuntoInteres, dt);
                     break;

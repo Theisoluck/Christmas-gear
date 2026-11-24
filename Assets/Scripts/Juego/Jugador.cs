@@ -62,6 +62,26 @@ namespace ChristmasGear.Juego
         void OnEnable() => Actual = this;
         void OnDisable() { if (Actual == this) Actual = null; }
 
+        /// Le dio el taser de un guardia: el modelo tiembla aunque el juego quede detenido.
+        public bool Electrocutado { get; private set; }
+        Transform temblando;
+        Vector3 basePosTemblor;
+
+        public void Electrocutar()
+        {
+            if (Electrocutado) return;
+            Electrocutado = true;
+            temblando = ConCaja ? CajaVisual : Visual;
+            if (temblando != null) basePosTemblor = temblando.localPosition;
+        }
+
+        void LateUpdate()
+        {
+            if (!Electrocutado || temblando == null) return;
+            float t = Time.unscaledTime * 90f;
+            temblando.localPosition = basePosTemblor + new Vector3(Mathf.Sin(t) * 0.03f, 0f, Mathf.Cos(t * 1.3f) * 0.03f);
+        }
+
         void Update()
         {
             if (!GestorJuego.PermiteControl) return;

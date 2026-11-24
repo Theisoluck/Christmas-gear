@@ -276,4 +276,42 @@ namespace ChristmasGear.Tests
             Assert.AreEqual(1f, Camuflaje.FactorSospecha(false));
         }
     }
+
+    public class CargaTaserTests
+    {
+        [Test]
+        public void Taser_DisparaTrasLaCarga()
+        {
+            var t = new CargaTaser();
+            Assert.AreEqual(ResultadoTaser.Cargando, t.Actualizar(0.1f, true, true, 3f));
+            for (int i = 0; i < 7; i++) t.Actualizar(0.1f, true, true, 3f);
+            Assert.AreEqual(ResultadoTaser.Disparo, t.Actualizar(0.1f, true, true, 4.5f));
+        }
+
+        [Test]
+        public void Taser_NoEmpiezaLejosNiSinAlerta()
+        {
+            var t = new CargaTaser();
+            Assert.AreEqual(ResultadoTaser.Nada, t.Actualizar(0.1f, true, true, 4.5f));
+            Assert.AreEqual(ResultadoTaser.Nada, t.Actualizar(0.1f, false, true, 2f));
+        }
+
+        [Test]
+        public void Taser_FallaAlPerderLaVista_YEspera()
+        {
+            var t = new CargaTaser();
+            t.Actualizar(0.1f, true, true, 3f);
+            Assert.AreEqual(ResultadoTaser.Fallo, t.Actualizar(0.1f, true, false, 3f));
+            Assert.AreEqual(ResultadoTaser.Nada, t.Actualizar(1.4f, true, true, 3f));
+            Assert.AreEqual(ResultadoTaser.Cargando, t.Actualizar(0.2f, true, true, 3f));
+        }
+
+        [Test]
+        public void Taser_FallaSiSeAlejaMasDe5m()
+        {
+            var t = new CargaTaser();
+            t.Actualizar(0.1f, true, true, 3f);
+            Assert.AreEqual(ResultadoTaser.Fallo, t.Actualizar(0.1f, true, true, 5.5f));
+        }
+    }
 }
