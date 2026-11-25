@@ -90,10 +90,15 @@ namespace ChristmasGear.Juego
                 return;
             }
 
-            DibujarIconosGuardias(escala);
-            DibujarInterrogatorio(escala);
-            DibujarHud(anchoVirtual);
-            if (estado != EstadoJuego.Fin) DibujarRadar(anchoVirtual);
+            // En la celda y en "Misión fallida" no se dibuja nada del juego.
+            bool encerrado = estado == EstadoJuego.Celda || estado == EstadoJuego.MisionFallida;
+            if (!encerrado)
+            {
+                DibujarIconosGuardias(escala);
+                DibujarInterrogatorio(escala);
+                DibujarHud(anchoVirtual);
+                if (estado != EstadoJuego.Fin) DibujarRadar(anchoVirtual);
+            }
 
             switch (estado)
             {
@@ -105,9 +110,13 @@ namespace ChristmasGear.Juego
                     Etiqueta(new Rect(0, 120, anchoVirtual, 40), "PAUSA", titulo, Color.white);
                     Etiqueta(new Rect(0, 190, anchoVirtual, 60), "Esc: Continuar\nR: Reiniciar desde el punto de control\nT: Salir al título", centro, Color.white);
                     break;
-                case EstadoJuego.Atrapado:
-                    Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0.3f, 0f, 0f, 0.6f));
-                    Etiqueta(new Rect(0, 150, anchoVirtual, 40), "TE ATRAPARON", titulo, new Color(1f, 0.6f, 0.6f));
+                case EstadoJuego.Celda:
+                    Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0f, 0f, FundidoCelda(gestor.TiempoCelda)));
+                    break;
+                case EstadoJuego.MisionFallida:
+                    Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0f, 0f, 0.85f));
+                    Etiqueta(new Rect(0, 140, anchoVirtual, 40), "MISIÓN FALLIDA", titulo, new Color(0.85f, 0.3f, 0.28f));
+                    Etiqueta(new Rect(0, 210, anchoVirtual, 20), "ENTER: REINTENTAR      ESC: SALIR", centro, Color.white);
                     break;
                 case EstadoJuego.Fin:
                     Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0f, 0f, 0.8f));
@@ -116,6 +125,15 @@ namespace ChristmasGear.Juego
                     Etiqueta(new Rect(0, 230, anchoVirtual, 20), "Enter: Volver al título", centro, Color.white);
                     break;
             }
+        }
+
+        /// Negro que entra al encerrar, se abre sobre la celda y vuelve al final de la secuencia.
+        static float FundidoCelda(float t)
+        {
+            if (t < 0.3f) return t / 0.3f;
+            if (t < 0.6f) return 1f - (t - 0.3f) / 0.3f;
+            float fin = GestorJuego.DuracionCelda - 0.3f;
+            return t < fin ? 0f : Mathf.Clamp01((t - fin) / 0.3f);
         }
 
         void DibujarHud(float anchoVirtual)

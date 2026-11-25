@@ -5,12 +5,13 @@ using UnityEngine.SceneManagement;
 
 namespace ChristmasGear.Juego
 {
-    public enum EstadoJuego { Titulo, Radio, Jugando, Pausa, Atrapado, Fin }
+    public enum EstadoJuego { Titulo, Radio, Jugando, Pausa, Celda, MisionFallida, Fin }
 
     /// Flujo del juego: título, radio, juego, pausa, derrota, fin y puntos de control.
     public class GestorJuego : MonoBehaviour
     {
-        const float DuracionAtrapado = 2.5f;
+        /// Lo que dura la secuencia de la celda antes de "Misión fallida".
+        public const float DuracionCelda = 3f;
 
         public static GestorJuego Instancia { get; private set; }
         public static bool PermiteControl => Instancia == null || Instancia.Estado == EstadoJuego.Jugando;
@@ -59,7 +60,8 @@ namespace ChristmasGear.Juego
         public EstadoJuego Estado { get; private set; } = EstadoJuego.Titulo;
         public LlamadaRadio Llamada { get; private set; }
 
-        float tiempoAtrapado;
+        /// Segundos reales desde que Dorian fue encerrado.
+        public float TiempoCelda { get; private set; }
 
         void Awake() => Instancia = this;
         void OnDestroy() { if (Instancia == this) { Instancia = null; Time.timeScale = 1f; } }
@@ -111,9 +113,15 @@ namespace ChristmasGear.Juego
                     else if (Controles.Presionado(Controles.Reiniciar)) Recargar();
                     else if (Controles.Presionado(Controles.Titulo)) VolverAlTitulo();
                     break;
-                case EstadoJuego.Atrapado:
-                    tiempoAtrapado += Time.unscaledDeltaTime;
-                    if (tiempoAtrapado >= DuracionAtrapado) Recargar();
+                case EstadoJuego.Celda:
+                    // El juego está detenido: la secuencia corre en tiempo real.
+                    TiempoCelda += Time.unscaledDeltaTime;
+                    if (Celda.Instancia != null) Celda.Instancia.Animar(TiempoCelda);
+                    if (TiempoCelda >= DuracionCelda) Estado = EstadoJuego.MisionFallida;
+                    break;
+                case EstadoJuego.MisionFallida:
+                    if (Controles.Presionado(Controles.Confirmar)) Recargar();
+                    else if (Controles.Presionado(Controles.Pausa)) VolverAlTitulo();
                     break;
                 case EstadoJuego.Fin:
                     if (Controles.Presionado(Controles.Confirmar)) VolverAlTitulo();
@@ -191,11 +199,13 @@ namespace ChristmasGear.Juego
             DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipEstatica);
         }
 
-        public static void Atrapar()
+        /// Dorian se quedó sin vida o perdió el forcejeo: va a la celda. Solo actúa mientras se juega.
+        public static void Encerrar()
         {
             if (Instancia == null || Instancia.Estado != EstadoJuego.Jugando) return;
-            Instancia.tiempoAtrapado = 0f;
-            Instancia.Estado = EstadoJuego.Atrapado;
+            Instancia.TiempoCelda = 0f;
+            Instancia.Estado = EstadoJuego.Celda;
+            if (Celda.Instancia != null) Celda.Instancia.Iniciar(Jugador.Actual);
         }
 
         public void Terminar()

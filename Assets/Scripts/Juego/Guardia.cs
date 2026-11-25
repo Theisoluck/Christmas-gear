@@ -240,7 +240,7 @@ namespace ChristmasGear.Juego
                 rayo.enabled = true;
                 tiempoRayo = DuracionRayo;
                 j.Electrocutar();
-                GestorJuego.Atrapar();
+                GestorJuego.Encerrar();
             }
         }
 
@@ -577,7 +577,7 @@ namespace ChristmasGear.Juego
             var j = Jugador.Actual;
             if (j == null || j.EscondidoEfectivo) return;
             if (Vector3.Distance(transform.position, j.transform.position) <= DistCaptura)
-                GestorJuego.Atrapar();
+                GestorJuego.Encerrar();
         }
     }
 }
