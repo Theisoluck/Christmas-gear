@@ -64,6 +64,7 @@ namespace ChristmasGear.Juego
         EstadoGuardia estadoAnterior;
         float aturdido;
         Vector3 agresor;
+        float graciaCaptura;
 
         void Awake()
         {
@@ -149,6 +150,7 @@ namespace ChristmasGear.Juego
                 return;
             }
 
+            if (graciaCaptura > 0f) graciaCaptura -= dt;
             Percibir(dt);
 
             bool llego = agente.isOnNavMesh && !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.15f;
@@ -158,7 +160,11 @@ namespace ChristmasGear.Juego
             {
                 aturdido -= dt;
                 // Si Dorian no siguió el combo, el guardia se recupera alertado contra él.
-                if (aturdido <= 0f && !Cerebro.Caido) Cerebro.Agredido(agresor);
+                if (aturdido <= 0f && !Cerebro.Caido)
+                {
+                    Cerebro.Agredido(agresor);
+                    graciaCaptura = ReglasCombate.GraciaCaptura;
+                }
             }
             RevisarCambioEstado();
 
@@ -200,6 +206,13 @@ namespace ChristmasGear.Juego
 
         void ActualizarTaser(float dt)
         {
+            // Desarmado por Dorian: al despertar ya no puede cargar ni disparar.
+            if (!TieneTaser)
+            {
+                taser.Reiniciar();
+                if (chispa != null) chispa.gameObject.SetActive(false);
+                return;
+            }
             var j = Jugador.Actual;
             bool cargabaAntes = taser.Cargando;
             ResultadoTaser r = ResultadoTaser.Nada;
@@ -407,6 +420,8 @@ namespace ChristmasGear.Juego
                     if (Cerebro.Caido) break;
                     if (Animador != null) Animador.Liberar();
                     Cerebro.Agredido(dorian != null ? dorian.transform.position : transform.position - transform.forward);
+                    // Queda pegado a Dorian: sin este margen lo atraparía en el mismo cuadro.
+                    graciaCaptura = ReglasCombate.GraciaCaptura;
                     break;
             }
         }
@@ -558,7 +573,7 @@ namespace ChristmasGear.Juego
 
         void RevisarCaptura()
         {
-            if (Estado != EstadoGuardia.Alertado) return;
+            if (Estado != EstadoGuardia.Alertado || graciaCaptura > 0f) return;
             var j = Jugador.Actual;
             if (j == null || j.EscondidoEfectivo) return;
             if (Vector3.Distance(transform.position, j.transform.position) <= DistCaptura)

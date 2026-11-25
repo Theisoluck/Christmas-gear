@@ -36,9 +36,15 @@ namespace ChristmasGear.Tests
             foreach (var d in Object.FindObjectsByType<DirectorAlerta>()) Object.Destroy(d.gameObject);
             foreach (var a in Object.FindObjectsByType<DirectorAudio>()) Object.Destroy(a.gameObject);
             foreach (var b in Object.FindObjectsByType<BolaNieve>()) Object.Destroy(b.gameObject);
+            foreach (var gj in Object.FindObjectsByType<GestorJuego>()) Object.Destroy(gj.gameObject);
             Object.Destroy(raiz);
             yield return null;
+            GestorJuego.ReiniciarPartida();
+            Time.timeScale = 1f;
         }
+
+        /// Un gestor en Jugando para que la captura por contacto cuente de verdad.
+        static GestorJuego CrearGestor() => new GameObject("GestorJuego").AddComponent<GestorJuego>();
 
         static Jugador CrearJugador(Vector3 pos)
         {
@@ -458,6 +464,100 @@ namespace ChristmasGear.Tests
             Assert.IsFalse(j.TomarTaser(), "Solo lleva uno");
             Assert.AreEqual(1, j.Taser.Tiros);
             Assert.IsTrue(a.TieneTaser != b.TieneTaser, "Solo se quitó uno");
+        }
+
+        // Captura tras soltar: dejar ir a un guardia no es una derrota instantánea
+
+        [UnityTest]
+        public IEnumerator SoltarConQ_NoAtrapaADorianAlInstante()
+        {
+            var gj = CrearGestor();
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            Assert.IsTrue(j.Sujetar());
+            j.Soltar();
+            Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator Escape_NoAtrapaADorianAlInstante()
+        {
+            var gj = CrearGestor();
+            FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            Assert.IsTrue(j.Sujetar());
+            yield return new WaitUntil(() => j.Sujeto == null);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator ComboAbandonado_NoAtrapaADorianAlInstante()
+        {
+            var gj = CrearGestor();
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 0.7f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            Assert.AreEqual(ResultadoGolpe.Aturdio, j.Golpear());
+            yield return new WaitForSeconds(ReglasCombate.Aturdimiento + 0.2f);
+            Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator CuerpoArrastradoQueDespierta_NoAtrapaADorianAlInstante()
+        {
+            var gj = CrearGestor();
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            g.Noquear(true);
+            yield return null;
+            Assert.IsTrue(j.Sujetar());
+            g.Cerebro.Actualizar(70f, false);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsNull(j.Sujeto);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator GuardiaDesarmado_NoUsaElTaserAlDespertar()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            g.TieneTaser = false;
+            var j = CrearJugador(new Vector3(0, 0, 3f));
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(EstadoGuardia.Alertado, g.Estado, "Con taser ya estaría cargando");
+            for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+            {
+                Assert.IsFalse(g.TaserCargando, "Sin taser no carga");
+                yield return null;
+            }
+            Assert.IsFalse(j.Electrocutado);
+        }
+
+        [UnityTest]
+        public IEnumerator E_ConGuardiaDeEspaldasYCuerpoConTaser_HaceLoQueDiceElAviso()
+        {
+            var vivo = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 0.8f), 0f);
+            var caido = FabricaPersonajes.CrearGuardia(new Vector3(1.1f, 0f, -0.3f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            caido.Noquear(true);
+            yield return null;
+            Assert.AreEqual("E: Sujetar", j.AccionDisponible);
+            j.Accion();
+            Assert.AreSame(vivo, j.Sujeto);
+            Assert.AreEqual(0, j.Taser.Tiros);
+            Assert.IsTrue(caido.TieneTaser);
         }
 
         // Restricciones

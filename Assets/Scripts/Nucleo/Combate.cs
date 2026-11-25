@@ -44,6 +44,8 @@ namespace ChristmasGear.Nucleo
         public const float RuidoTaser = 6f;
         public const float Retroceso = 0.4f;
         public const float TambaleoEscape = 0.5f;
+        /// Tras soltarse, escapar o recuperarse de un golpe, el guardia tarda esto en poder atrapar por contacto.
+        public const float GraciaCaptura = 1f;
         public const float VelArrastre = 0.9f;
         public const float AlcanceTaser = 6f;
 

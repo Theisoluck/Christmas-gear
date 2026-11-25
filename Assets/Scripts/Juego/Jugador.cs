@@ -320,9 +320,14 @@ namespace ChristmasGear.Juego
         public void Accion()
         {
             if (Sujeto != null) return;
-            // Junto a un guardia caído, la primera E toma su taser y la siguiente sujeta el cuerpo.
-            if (!ConCaja && TomarTaser()) return;
-            if (!ConCaja && Sujetar()) return;
+            if (!ConCaja)
+            {
+                // E actúa sobre el mismo guardia que nombra el aviso. Si es un caído con taser, la primera E
+                // toma el taser y la siguiente sujeta el cuerpo.
+                var objetivo = GuardiaParaSujetar();
+                if (objetivo != null && objetivo.Cerebro.Caido && objetivo.TieneTaser && TomarTaserDe(objetivo)) return;
+                if (Sujetar()) return;
+            }
             if (monticuloCerca != null && BolasNieve < MaxBolas) { BolasNieve = MaxBolas; return; }
             TomarCaja();
         }
@@ -442,7 +447,12 @@ namespace ChristmasGear.Juego
                 float d = Vector3.Distance(g.transform.position, transform.position);
                 if (d <= mejorDist) { mejor = g; mejorDist = d; }
             }
-            if (mejor == null || !mejor.QuitarTaser()) return false;
+            return mejor != null && TomarTaserDe(mejor);
+        }
+
+        bool TomarTaserDe(Guardia g)
+        {
+            if (Taser.Tiros > 0 || Sujeto != null || !g.QuitarTaser()) return false;
             Taser.Recoger();
             return true;
         }
