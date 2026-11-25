@@ -8,6 +8,10 @@ namespace ChristmasGear.Juego
     public class DirectorAudio : MonoBehaviour
     {
         public const float VolumenMusicaAlerta = 0.6f;
+        /// Volumen de los pitidos de diálogo: por debajo de la música y los efectos para no taparlos.
+        public const float VolumenVoz = 0.35f;
+        /// Tono base del clip de pitido. Cada hablante cambia el tono con el pitch de la fuente.
+        const float TonoBasePitido = 500f;
         const float VelocidadFundido = 0.5f;
 
         static DirectorAudio instancia;
@@ -31,6 +35,10 @@ namespace ChristmasGear.Juego
         public AudioClip ClipDisparo { get; private set; }
         public AudioClip ClipEstatica { get; private set; }
         public AudioClip ClipChasquido { get; private set; }
+        public AudioClip ClipPitido { get; private set; }
+        /// Cuántos pitidos de diálogo sonaron desde que se creó el director (lo usan las pruebas).
+        public int PitidosEmitidos { get; private set; }
+        public bool VozSonando => vozRadio != null && vozRadio.isPlaying;
         /// Solo para pruebas: silencia la música como si el juego estuviera en pausa.
         public bool SilenciarParaPrueba;
 
@@ -38,6 +46,7 @@ namespace ChristmasGear.Juego
         AudioClip suspenso;
         AudioSource efectos;
         AudioSource musica;
+        AudioSource vozRadio;
 
         void Awake()
         {
@@ -55,10 +64,18 @@ namespace ChristmasGear.Juego
             ClipDisparo = Clip("Disparo", Sintetizador.Disparo());
             ClipEstatica = Clip("Estatica", Sintetizador.Estatica());
             ClipChasquido = Clip("Chasquido", Sintetizador.Chasquido());
+            ClipPitido = Clip("Pitido", Sintetizador.Pitido(TonoBasePitido));
 
             efectos = gameObject.AddComponent<AudioSource>();
             efectos.playOnAwake = false;
             efectos.spatialBlend = 0f;
+
+            // Fuente propia para los pitidos: cortar la estática no los corta y al revés.
+            vozRadio = gameObject.AddComponent<AudioSource>();
+            vozRadio.playOnAwake = false;
+            vozRadio.spatialBlend = 0f;
+            vozRadio.volume = VolumenVoz;
+            vozRadio.clip = ClipPitido;
 
             musica = gameObject.AddComponent<AudioSource>();
             musica.playOnAwake = false;
@@ -96,5 +113,15 @@ namespace ChristmasGear.Juego
 
         /// Corta los efectos sin posición que estén sonando (por ejemplo, la estática al saltar la sintonía).
         public void DetenerEfectos() => efectos.Stop();
+
+        /// Pitido de diálogo con el tono de quien habla y una variación leve para que no suene mecánico.
+        public void Pitido(string hablante)
+        {
+            vozRadio.pitch = PitidoTexto.Tono(hablante) / TonoBasePitido * Random.Range(0.96f, 1.04f);
+            vozRadio.Play();
+            PitidosEmitidos++;
+        }
+
+        public void DetenerVoz() => vozRadio.Stop();
     }
 }

@@ -126,5 +126,55 @@ namespace ChristmasGear.Tests
             Assert.AreEqual(LlamadaRadio.DialMin, gestor.Llamada.FrecuenciaDial, 0.01f);
             yield return null;
         }
+    
+        static DisparadorRadio RadioLarga(string nombre)
+        {
+            var r = Radio(nombre, 121.45f);
+            r.Lineas = new[] { "Sebastian|Dorian, escucha con mucha atencion lo que te voy a decir ahora.", "Dorian|Entendido." };
+            return r;
+        }
+
+        IEnumerator EsperarReal(float segundos)
+        {
+            float fin = Time.realtimeSinceStartup + segundos;
+            while (Time.realtimeSinceStartup < fin) yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Radio_SuenanPitidosMientrasEscribe()
+        {
+            gestor.Jugar();
+            gestor.MostrarRadio(RadioLarga("P1"));
+            gestor.AvanzarRadio();
+            int antes = DirectorAudio.Instancia.PitidosEmitidos;
+            float fin = Time.realtimeSinceStartup + 2f;
+            while (gestor.Llamada.LetrasVisibles < 20 && Time.realtimeSinceStartup < fin) yield return null;
+            Assert.GreaterOrEqual(DirectorAudio.Instancia.PitidosEmitidos - antes, 3);
+        }
+
+        [UnityTest]
+        public IEnumerator Radio_CompletarLinea_CortaLaVoz()
+        {
+            gestor.Jugar();
+            gestor.MostrarRadio(RadioLarga("P2"));
+            gestor.AvanzarRadio();
+            yield return EsperarReal(0.2f);
+            gestor.AvanzarRadio();
+            Assert.IsFalse(DirectorAudio.Instancia.VozSonando);
+        }
+
+        [UnityTest]
+        public IEnumerator Radio_LineaCompleta_NoSiguePitando()
+        {
+            gestor.Jugar();
+            gestor.MostrarRadio(RadioLarga("P3"));
+            gestor.AvanzarRadio();
+            gestor.AvanzarRadio();
+            Assert.IsTrue(gestor.Llamada.LineaCompleta);
+            yield return null;
+            int n = DirectorAudio.Instancia.PitidosEmitidos;
+            yield return EsperarReal(0.3f);
+            Assert.AreEqual(n, DirectorAudio.Instancia.PitidosEmitidos);
+        }
     }
 }

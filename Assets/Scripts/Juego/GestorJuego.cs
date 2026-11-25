@@ -86,7 +86,7 @@ namespace ChristmasGear.Juego
                     break;
                 case EstadoJuego.Radio:
                     // El juego está detenido durante la radio: la llamada avanza en tiempo real.
-                    Llamada.Actualizar(Time.unscaledDeltaTime);
+                    ActualizarLlamada(Time.unscaledDeltaTime);
                     if (Controles.Presionado(Controles.Avanzar)) AvanzarRadio();
                     break;
                 case EstadoJuego.Jugando:
@@ -136,10 +136,23 @@ namespace ChristmasGear.Juego
             radioPendiente = null;
         }
 
+        /// Avanza la escritura y suena un pitido con el tono de quien habla mientras aparecen letras.
+        void ActualizarLlamada(float dt)
+        {
+            int indice = Llamada.Indice;
+            int antes = Llamada.LetrasVisibles;
+            bool hablaba = Llamada.Fase == FaseLlamada.Hablando;
+            Llamada.Actualizar(dt);
+            if (hablaba && Llamada.Fase == FaseLlamada.Hablando && Llamada.Indice == indice
+                && PitidoTexto.Debe(Llamada.Texto, antes, Llamada.LetrasVisibles))
+                DirectorAudio.Instancia.Pitido(Llamada.Hablante);
+        }
+
         /// Espacio en la radio: salta la sintonía, completa la línea o pasa a la siguiente. Al final cuelga.
         public void AvanzarRadio()
         {
             if (Estado != EstadoJuego.Radio || Llamada == null) return;
+            DirectorAudio.Instancia.DetenerVoz();
             if (Llamada.Fase == FaseLlamada.Sintonizando) DirectorAudio.Instancia.DetenerEfectos();
             Llamada.Avanzar();
             if (Llamada.Fase != FaseLlamada.Terminada) return;
