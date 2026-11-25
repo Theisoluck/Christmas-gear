@@ -9,18 +9,42 @@ namespace ChristmasGear.Juego
         const float Ancho = 640f, Alto = 360f;
         public string Titulo = "Christmas Gear";
 
-        GUIStyle texto, grande, centro, icono;
+        /// Barlow Condensed para títulos, menús, instrucciones y avisos. La asigna ConstructorNivel.
+        public Font FuenteTitulos;
+        /// Share Tech Mono para radio, radar, HUD e interrogatorio. La asigna ConstructorNivel.
+        public Font FuenteMono;
+
+        // Único lugar donde se fijan fuentes y tamaños (lienzo virtual de 640x360).
+        const int TamTitulo = 34, TamEncabezado = 18, TamTexto = 12, TamPequeno = 10;
+        GUIStyle titulo, encabezado, texto, centro, pequeno, icono;
+        GUIStyle mono, monoCentro, monoGrande, monoPequeno;
         Texture2D blanco;
 
         void Asegurar()
         {
             if (texto != null) return;
             blanco = Texture2D.whiteTexture;
-            texto = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
-            texto.normal.textColor = Color.white;
-            centro = new GUIStyle(texto) { alignment = TextAnchor.MiddleCenter };
-            grande = new GUIStyle(centro) { fontSize = 30, fontStyle = FontStyle.Bold };
+            var baseTitulos = Estilo(FuenteTitulos, TamTexto, TextAnchor.UpperLeft);
+            var baseMono = Estilo(FuenteMono, TamTexto, TextAnchor.UpperLeft);
+            texto = baseTitulos;
+            centro = new GUIStyle(baseTitulos) { alignment = TextAnchor.MiddleCenter };
+            pequeno = new GUIStyle(centro) { fontSize = TamPequeno };
+            encabezado = new GUIStyle(centro) { fontSize = TamEncabezado };
+            titulo = new GUIStyle(centro) { fontSize = TamTitulo };
             icono = new GUIStyle(centro) { fontSize = 22, fontStyle = FontStyle.Bold };
+            mono = baseMono;
+            monoCentro = new GUIStyle(baseMono) { alignment = TextAnchor.MiddleCenter };
+            monoGrande = new GUIStyle(monoCentro) { fontSize = 30 };
+            monoPequeno = new GUIStyle(baseMono) { fontSize = TamPequeno };
+        }
+
+        /// Sin fuente asignada (pruebas o escena vieja) usa la del skin para no romper nada.
+        static GUIStyle Estilo(Font fuente, int tam, TextAnchor alineacion)
+        {
+            var e = new GUIStyle(GUI.skin.label) { fontSize = tam, wordWrap = true, alignment = alineacion };
+            if (fuente != null) e.font = fuente;
+            e.normal.textColor = Color.white;
+            return e;
         }
 
         void Caja(Rect r, Color c)
@@ -56,9 +80,9 @@ namespace ChristmasGear.Juego
             if (estado == EstadoJuego.Titulo)
             {
                 Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0.02f, 0.03f, 0.06f, 0.85f));
-                Etiqueta(new Rect(0, 100, anchoVirtual, 50), Titulo, grande, new Color(0.9f, 0.95f, 1f));
-                Etiqueta(new Rect(0, 150, anchoVirtual, 20), "Nivel 1: El bosque", centro, new Color(0.7f, 0.8f, 0.9f));
-                Etiqueta(new Rect(0, 230, anchoVirtual, 20), "Enter: Jugar      Esc: Salir", centro, Color.white);
+                Etiqueta(new Rect(0, 100, anchoVirtual, 50), Titulo.ToUpperInvariant(), titulo, new Color(0.9f, 0.95f, 1f));
+                Etiqueta(new Rect(0, 150, anchoVirtual, 24), "NIVEL 1: EL BOSQUE", encabezado, new Color(0.7f, 0.8f, 0.9f));
+                Etiqueta(new Rect(0, 230, anchoVirtual, 20), "ENTER: JUGAR      ESC: SALIR", centro, Color.white);
                 Etiqueta(new Rect(0, 290, anchoVirtual, 40),
                     "WASD mover   Shift correr   C agacharse   Z arrastrarse   Q cobertura\nE acción   F lanzar nieve   Esc pausa", centro, new Color(0.7f, 0.7f, 0.7f));
                 return;
@@ -75,16 +99,16 @@ namespace ChristmasGear.Juego
                     break;
                 case EstadoJuego.Pausa:
                     Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0f, 0f, 0.6f));
-                    Etiqueta(new Rect(0, 120, anchoVirtual, 40), "PAUSA", grande, Color.white);
+                    Etiqueta(new Rect(0, 120, anchoVirtual, 40), "PAUSA", titulo, Color.white);
                     Etiqueta(new Rect(0, 190, anchoVirtual, 60), "Esc: Continuar\nR: Reiniciar desde el punto de control\nT: Salir al título", centro, Color.white);
                     break;
                 case EstadoJuego.Atrapado:
                     Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0.3f, 0f, 0f, 0.6f));
-                    Etiqueta(new Rect(0, 150, anchoVirtual, 40), "TE ATRAPARON", grande, new Color(1f, 0.6f, 0.6f));
+                    Etiqueta(new Rect(0, 150, anchoVirtual, 40), "TE ATRAPARON", titulo, new Color(1f, 0.6f, 0.6f));
                     break;
                 case EstadoJuego.Fin:
                     Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0f, 0f, 0.8f));
-                    Etiqueta(new Rect(0, 120, anchoVirtual, 40), "Fin de la demo", grande, Color.white);
+                    Etiqueta(new Rect(0, 120, anchoVirtual, 40), "FIN DE LA DEMO", titulo, Color.white);
                     Etiqueta(new Rect(0, 170, anchoVirtual, 20), "Dorian llegó a la entrada de la base.", centro, new Color(0.8f, 0.8f, 0.8f));
                     Etiqueta(new Rect(0, 230, anchoVirtual, 20), "Enter: Volver al título", centro, Color.white);
                     break;
@@ -105,10 +129,10 @@ namespace ChristmasGear.Juego
                 bool avisoCaja = j.TieneCaja && !j.ConCaja;
                 float alto = avisoCaja ? 52 : 36;
                 Caja(new Rect(10, Alto - 10 - alto, 130, alto), new Color(0f, 0f, 0f, 0.5f));
-                Etiqueta(new Rect(16, Alto - 8 - alto, 120, 16), postura, texto, Color.white);
-                Etiqueta(new Rect(16, Alto - alto + 8, 120, 16), $"Nieve: {j.BolasNieve}/{Jugador.MaxBolas}", texto, new Color(0.8f, 0.9f, 1f));
+                Etiqueta(new Rect(16, Alto - 8 - alto, 120, 16), postura.ToUpperInvariant(), mono, Color.white);
+                Etiqueta(new Rect(16, Alto - alto + 8, 120, 16), $"NIEVE {j.BolasNieve}/{Jugador.MaxBolas}", mono, new Color(0.8f, 0.9f, 1f));
                 if (avisoCaja)
-                    Etiqueta(new Rect(16, Alto - 28, 120, 16), "Caja: G", texto, new Color(1f, 0.75f, 0.75f));
+                    Etiqueta(new Rect(16, Alto - 28, 120, 16), "CAJA: G", mono, new Color(1f, 0.75f, 0.75f));
                 if (!string.IsNullOrEmpty(j.AccionDisponible))
                     Etiqueta(new Rect(0, Alto - 40, anchoVirtual, 20), j.AccionDisponible, centro, new Color(1f, 0.95f, 0.6f));
             }
@@ -118,7 +142,7 @@ namespace ChristmasGear.Juego
                 bool alerta = DirectorAlerta.Instancia.Fase == FaseAlerta.Alerta;
                 string t = $"{(alerta ? "ALERTA" : "EVASIÓN")}  {DirectorAlerta.Instancia.Restante:0.0}";
                 Caja(new Rect(anchoVirtual * 0.5f - 90, 10, 180, 26), alerta ? new Color(0.6f, 0f, 0f, 0.8f) : new Color(0.6f, 0.35f, 0f, 0.8f));
-                Etiqueta(new Rect(anchoVirtual * 0.5f - 90, 10, 180, 26), t, centro, Color.white);
+                Etiqueta(new Rect(anchoVirtual * 0.5f - 90, 10, 180, 26), t, encabezado, Color.white);
             }
         }
 
@@ -130,7 +154,7 @@ namespace ChristmasGear.Juego
             var r = new Rect(anchoVirtual - Radar.Tam - 12, 12, Radar.Tam, Radar.Tam);
             Caja(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0.3f, 0.75f, 0.5f, 0.9f));
             GUI.DrawTexture(r, radar.Textura);
-            Etiqueta(new Rect(r.x, r.yMax + 1, r.width, 14), "RADAR", centro, new Color(0.5f, 1f, 0.6f));
+            Etiqueta(new Rect(r.x, r.yMax + 1, r.width, 14), "RADAR", monoPequeno, new Color(0.5f, 1f, 0.6f));
         }
 
         void DibujarIconosGuardias(float escala)
@@ -188,19 +212,19 @@ namespace ChristmasGear.Juego
                 AnimacionRadio.Boca(llamada.Escribiendo && hablaSebastian, t), parpadeoSebastian.Activo(t), ruido);
 
             // Frecuencia, estación y dial en el centro.
-            Etiqueta(new Rect(cx - 110, 52, 220, 16), "RADIO", centro, VerdeRadio);
-            Etiqueta(new Rect(cx - 110, 70, 220, 36), LlamadaRadio.Formato(llamada.FrecuenciaDial), grande, VerdeRadio);
-            Etiqueta(new Rect(cx - 110, 108, 220, 16), sintonizando ? "SINTONIZANDO..." : llamada.Estacion, centro, Color.white);
+            Etiqueta(new Rect(cx - 110, 52, 220, 16), "RADIO", monoCentro, VerdeRadio);
+            Etiqueta(new Rect(cx - 110, 70, 220, 36), LlamadaRadio.Formato(llamada.FrecuenciaDial), monoGrande, VerdeRadio);
+            Etiqueta(new Rect(cx - 110, 108, 220, 16), sintonizando ? "SINTONIZANDO..." : llamada.Estacion, monoCentro, Color.white);
             DibujarDial(new Rect(cx - 100, 140, 200, 30), llamada.FrecuenciaDial);
 
             // Cuadro de texto.
             Caja(new Rect(x0, 215, 460, 90), new Color(0f, 0f, 0f, 0.8f));
             if (!sintonizando)
             {
-                Etiqueta(new Rect(x0 + 10, 220, 440, 16), llamada.Hablante.ToUpperInvariant(), texto, VerdeRadio);
-                Etiqueta(new Rect(x0 + 10, 238, 440, 64), llamada.TextoVisible, texto, Color.white);
+                Etiqueta(new Rect(x0 + 10, 220, 440, 16), llamada.Hablante.ToUpperInvariant(), mono, VerdeRadio);
+                Etiqueta(new Rect(x0 + 10, 238, 440, 64), llamada.TextoVisible, mono, Color.white);
             }
-            Etiqueta(new Rect(x0, 308, 460, 16), "Espacio: continuar", centro, new Color(0.6f, 0.6f, 0.6f));
+            Etiqueta(new Rect(x0, 308, 460, 16), "ESPACIO: CONTINUAR", pequeno, new Color(0.6f, 0.6f, 0.6f));
         }
 
         void DibujarDial(Rect r, float frecuencia)
@@ -210,8 +234,8 @@ namespace ChristmasGear.Juego
             foreach (float f in FrecuenciasNivel)
                 Caja(new Rect(r.x + r.width * LlamadaRadio.PosicionDial(f) - 1, y - 4, 2, 11), new Color(0.4f, 0.7f, 0.45f, 0.9f));
             Caja(new Rect(r.x + r.width * LlamadaRadio.PosicionDial(frecuencia) - 2, y - 8, 4, 19), VerdeRadio);
-            Etiqueta(new Rect(r.x - 30, y - 7, 28, 16), "118", texto, new Color(0.6f, 0.8f, 0.65f));
-            Etiqueta(new Rect(r.xMax + 4, y - 7, 28, 16), "131", texto, new Color(0.6f, 0.8f, 0.65f));
+            Etiqueta(new Rect(r.x - 30, y - 7, 28, 16), "118", monoPequeno, new Color(0.6f, 0.8f, 0.65f));
+            Etiqueta(new Rect(r.xMax + 4, y - 7, 28, 16), "131", monoPequeno, new Color(0.6f, 0.8f, 0.65f));
         }
 
         void DibujarRetrato(Rect r, PersonajeRadio p, string nombre, bool hablando, bool sintonizando, int boca, bool parpadeo, bool ruido)
@@ -235,7 +259,7 @@ namespace ChristmasGear.Juego
             for (float y = dentro.y; y < dentro.yMax; y += 4f)
                 Caja(new Rect(dentro.x, y, dentro.width, 1f), new Color(0f, 0f, 0f, 0.18f));
             GUI.color = antes;
-            Etiqueta(new Rect(r.x, r.yMax + 2, r.width, 16), nombre, centro, Color.white);
+            Etiqueta(new Rect(r.x, r.yMax + 2, r.width, 16), nombre.ToUpperInvariant(), monoCentro, Color.white);
         }
 
         /// Estática de 32x32 en grises que cambia cada 0.05 s.

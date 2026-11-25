@@ -546,11 +546,16 @@ namespace ChristmasGear.EditorTools
             FabricaPersonajes.CrearGuardia(new Vector3(2f, 0f, 124.5f), 180f, null, new[] { 150f, 210f });
         }
 
+        public const string RutaTitulos = "Assets/Art/Fuentes/BarlowCondensed-SemiBold.ttf";
+        public const string RutaMono = "Assets/Art/Fuentes/ShareTechMono-Regular.ttf";
+
         static void Logica()
         {
             var gestorGo = new GameObject("GestorJuego");
             var gestor = gestorGo.AddComponent<GestorJuego>();
-            gestorGo.AddComponent<Interfaz>();
+            var interfaz = gestorGo.AddComponent<Interfaz>();
+            interfaz.FuenteTitulos = AssetDatabase.LoadAssetAtPath<Font>(RutaTitulos);
+            interfaz.FuenteMono = AssetDatabase.LoadAssetAtPath<Font>(RutaMono);
             gestorGo.AddComponent<Radar>();
             gestorGo.AddComponent<DirectorAudio>();
 
