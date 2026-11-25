@@ -7,6 +7,15 @@ namespace ChristmasGear.Tests
     public class AudioTests
     {
         [Test]
+        public void Pitido_Dura35msYNoSatura()
+        {
+            var m = Sintetizador.Pitido(500f);
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.035f), m.Length);
+            foreach (var s in m) Assert.LessOrEqual(Mathf.Abs(s), 0.9001f);
+            Assert.Less(Mathf.Abs(m[m.Length - 1]), 0.05f);
+        }
+
+        [Test]
         public void Paso_DuraYDecae()
         {
             var m = Sintetizador.Paso(1);

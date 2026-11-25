@@ -170,4 +170,38 @@ namespace ChristmasGear.Tests
             return n;
         }
     }
+
+    public class PitidoTextoTests
+    {
+        [Test] public void Pitido_PrimeraLetra_Suena() => Assert.IsTrue(PitidoTexto.Debe("Hola", 0, 1));
+        [Test] public void Pitido_SegundaLetra_NoSuena() => Assert.IsFalse(PitidoTexto.Debe("Hola", 1, 2));
+        [Test] public void Pitido_TerceraLetra_Suena() => Assert.IsTrue(PitidoTexto.Debe("Hola", 2, 3));
+
+        [Test]
+        public void Pitido_EspaciosYSignos_NoCuentan()
+        {
+            Assert.IsFalse(PitidoTexto.Debe("a, b", 1, 3));
+            Assert.IsFalse(PitidoTexto.Debe("a, b", 3, 4));
+            Assert.IsTrue(PitidoTexto.Debe("a, bc", 4, 5));
+        }
+
+        [Test]
+        public void Pitido_SinLetrasNuevas_NoSuena()
+        {
+            Assert.IsFalse(PitidoTexto.Debe("Hola", 2, 2));
+            Assert.IsFalse(PitidoTexto.Debe("Hola", 3, 1));
+        }
+
+        [Test] public void Pitido_VariasLetrasEnUnCuadro_Suena() => Assert.IsTrue(PitidoTexto.Debe("Hola mundo", 0, 6));
+
+        [Test]
+        public void Tono_PorHablante()
+        {
+            Assert.AreEqual(620f, PitidoTexto.Tono("Dorian"));
+            Assert.AreEqual(330f, PitidoTexto.Tono("Sebastian"));
+            Assert.AreEqual(440f, PitidoTexto.Tono("Guardia"));
+            Assert.AreEqual(500f, PitidoTexto.Tono("Otro"));
+            Assert.AreEqual(500f, PitidoTexto.Tono(null));
+        }
+    }
 }

@@ -129,6 +129,22 @@ namespace ChristmasGear.Nucleo
             return Normalizar(m);
         }
 
+        /// Pitido de diálogo: 35 ms de onda cuadrada suavizada, ataque de 2 ms y caída que termina casi en silencio.
+        public static float[] Pitido(float frecuencia)
+        {
+            int n = (int)(Frecuencia * 0.035f);
+            var m = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float onda = (float)System.Math.Tanh(4f * Mathf.Sin(DosPi * frecuencia * t));
+                float ataque = Mathf.Min(1f, t / 0.002f);
+                float caida = Mathf.Exp(-t / 0.009f);
+                m[i] = onda * ataque * caida;
+            }
+            return Normalizar(m);
+        }
+
         static float Cuadrado(float x) => x * x;
 
         static float[] Normalizar(float[] m)
