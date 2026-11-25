@@ -128,12 +128,19 @@ namespace ChristmasGear.Juego
                     _ => j.Corriendo ? "Corriendo" : "De pie"
                 };
                 bool avisoCaja = j.TieneCaja && !j.ConCaja;
-                float alto = avisoCaja ? 52 : 36;
+                string taser = j.Taser.Tiros > 0 ? "TASER 1  (V)" : j.Taser.Inutilizada ? "TASER INUTILIZADO" : null;
+                float alto = 36 + (avisoCaja ? 16 : 0) + (taser != null ? 16 : 0);
                 Caja(new Rect(10, Alto - 10 - alto, 130, alto), new Color(0f, 0f, 0f, 0.5f));
                 Etiqueta(new Rect(16, Alto - 8 - alto, 120, 16), postura.ToUpperInvariant(), mono, Color.white);
                 Etiqueta(new Rect(16, Alto - alto + 8, 120, 16), $"NIEVE {j.BolasNieve}/{Jugador.MaxBolas}", mono, new Color(0.8f, 0.9f, 1f));
+                float fila = Alto - alto + 24;
                 if (avisoCaja)
-                    Etiqueta(new Rect(16, Alto - 28, 120, 16), "CAJA: G", mono, new Color(1f, 0.75f, 0.75f));
+                {
+                    Etiqueta(new Rect(16, fila, 120, 16), "CAJA: G", mono, new Color(1f, 0.75f, 0.75f));
+                    fila += 16;
+                }
+                if (taser != null)
+                    Etiqueta(new Rect(16, fila, 120, 16), taser, mono, j.Taser.Inutilizada ? new Color(1f, 0.45f, 0.4f) : new Color(0.6f, 0.9f, 1f));
                 if (!string.IsNullOrEmpty(j.AccionDisponible))
                     Etiqueta(new Rect(0, Alto - 40, anchoVirtual, 20), j.AccionDisponible, centro, new Color(1f, 0.95f, 0.6f));
             }

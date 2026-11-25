@@ -48,6 +48,8 @@ namespace ChristmasGear.Juego
         public bool SinControl => sinControl > 0f;
         /// Sin teclado (pruebas): si E está mantenida para estrangular.
         public bool EntradaEstrangular { get; set; }
+        /// Taser quitado a un guardia caído: un solo tiro.
+        public ArmaRecogida Taser { get; } = new ArmaRecogida();
         /// Respuesta del guardia interrogado mientras se escribe en pantalla.
         public LineaEscrita Interrogatorio { get; private set; }
         public Guardia GuardiaInterrogado { get; private set; }
@@ -75,11 +77,18 @@ namespace ChristmasGear.Juego
         float cicloEstrangular;
         bool estrangulabaAntes;
         bool respuestaCompleta;
+        Transform taserMano;
+        LineRenderer rayoTaser;
+        float tiempoRayo;
+        const float DuracionRayo = 0.1f;
+        static readonly Color ColorRayo = new Color(0.5f, 0.85f, 1f);
 
         void Awake()
         {
             controlador = GetComponent<CharacterController>();
             animador = GetComponent<AnimadorPiezas>();
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+                if (t.name == "TaserMano") taserMano = t;
             AplicarAltura(AlturaPie);
         }
 
@@ -103,6 +112,11 @@ namespace ChristmasGear.Juego
         void LateUpdate()
         {
             ColocarSujeto();
+            if (rayoTaser != null && rayoTaser.enabled)
+            {
+                tiempoRayo -= Time.deltaTime;
+                if (tiempoRayo <= 0f) rayoTaser.enabled = false;
+            }
             if (!Electrocutado || temblando == null) return;
             float t = Time.unscaledTime * 90f;
             temblando.localPosition = basePosTemblor + new Vector3(Mathf.Sin(t) * 0.03f, 0f, Mathf.Cos(t * 1.3f) * 0.03f);
@@ -116,6 +130,8 @@ namespace ChristmasGear.Juego
             ActualizarEscondite();
 
             combo.Actualizar(dt);
+            Taser.Actualizar(dt);
+            if (taserMano != null) taserMano.gameObject.SetActive(Taser.Tiros > 0);
             if (enfriamientoGolpe > 0f) enfriamientoGolpe -= dt;
             if (sinControl > 0f)
             {
@@ -138,6 +154,8 @@ namespace ChristmasGear.Juego
 
             if (!ConCaja && Controles.Presionado(Controles.Golpe))
                 Golpear();
+            if (Controles.Presionado(Controles.Disparar))
+                DispararTaser();
             if (Controles.Presionado(Controles.Caja))
             {
                 if (ConCaja) QuitarseCaja();
@@ -289,16 +307,21 @@ namespace ChristmasGear.Juego
                     ? "Moverse: Arrastrar   Q: Soltar"
                     : "E (mantener): Estrangular   H: Interrogar   X: Matar   Q: Soltar";
             else if (!ConCaja && (sujetable = GuardiaParaSujetar()) != null)
-                AccionDisponible = sujetable.Cerebro.Caido ? "E: Arrastrar cuerpo" : "E: Sujetar";
+                AccionDisponible = !sujetable.Cerebro.Caido ? "E: Sujetar"
+                    : sujetable.TieneTaser && Taser.Tiros == 0 ? "E: Tomar taser"
+                    : "E: Arrastrar cuerpo";
             else if (!ConCaja && GuardiaAlFrente() != null) AccionDisponible = "X: Golpear";
             else if (monticuloCerca != null && BolasNieve < MaxBolas) AccionDisponible = "E: Recoger nieve";
             else if (montonCerca != null && !TieneCaja) AccionDisponible = "E: Tomar caja de regalo";
             else AccionDisponible = "";
         }
 
-        void Accion()
+        /// Tecla E fuera de la radio. Pública para las pruebas.
+        public void Accion()
         {
             if (Sujeto != null) return;
+            // Junto a un guardia caído, la primera E toma su taser y la siguiente sujeta el cuerpo.
+            if (!ConCaja && TomarTaser()) return;
             if (!ConCaja && Sujetar()) return;
             if (monticuloCerca != null && BolasNieve < MaxBolas) { BolasNieve = MaxBolas; return; }
             TomarCaja();
@@ -405,6 +428,66 @@ namespace ChristmasGear.Juego
             }
             ColocarSujeto();
             return true;
+        }
+
+        /// Toma el taser de un guardia caído al alcance. Solo lleva uno, con un tiro.
+        public bool TomarTaser()
+        {
+            if (Taser.Tiros > 0 || Sujeto != null) return false;
+            Guardia mejor = null;
+            float mejorDist = AlcanceSujetar;
+            foreach (var g in Guardia.Todos)
+            {
+                if (!g.Cerebro.Caido || !g.TieneTaser || g.Sujetado) continue;
+                float d = Vector3.Distance(g.transform.position, transform.position);
+                if (d <= mejorDist) { mejor = g; mejorDist = d; }
+            }
+            if (mejor == null || !mejor.QuitarTaser()) return false;
+            Taser.Recoger();
+            return true;
+        }
+
+        /// Dispara en línea recta hasta 6 m: el primer guardia que alcanza cae inconsciente. El arma queda inútil.
+        public bool DispararTaser()
+        {
+            if (Taser.Tiros == 0 || Sujeto != null || ConCaja || SinControl) return false;
+            Taser.Disparar();
+
+            Vector3 origen = transform.position + Vector3.up * 1.0f + transform.forward * 0.25f;
+            Vector3 fin = origen + transform.forward * ReglasCombate.AlcanceTaser;
+            if (Physics.Raycast(origen, transform.forward, out var hit, ReglasCombate.AlcanceTaser, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                fin = hit.point;
+                var g = hit.collider.GetComponentInParent<Guardia>();
+                if (g != null && !g.Cerebro.Caido) g.Noquear(true);
+            }
+
+            MostrarRayo(origen, fin);
+            DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipDisparo);
+            BusRuido.Emitir(transform.position, ReglasCombate.RuidoTaser);
+            if (animador != null) animador.Reproducir(BibliotecaPoses.DispararTaser);
+            if (taserMano != null) taserMano.gameObject.SetActive(false);
+            return true;
+        }
+
+        void MostrarRayo(Vector3 desde, Vector3 hasta)
+        {
+            if (rayoTaser == null)
+            {
+                var go = new GameObject("RayoTaserDorian");
+                go.transform.SetParent(transform, false);
+                rayoTaser = go.AddComponent<LineRenderer>();
+                rayoTaser.positionCount = 2;
+                rayoTaser.useWorldSpace = true;
+                rayoTaser.startWidth = rayoTaser.endWidth = 0.04f;
+                rayoTaser.startColor = rayoTaser.endColor = ColorRayo;
+                rayoTaser.sharedMaterial = Paleta.Mat(ColorRayo);
+                rayoTaser.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            rayoTaser.SetPosition(0, desde);
+            rayoTaser.SetPosition(1, hasta);
+            rayoTaser.enabled = true;
+            tiempoRayo = DuracionRayo;
         }
 
         /// Mata al guardia que sujeta. Silencioso, pero si otro encuentra el cuerpo salta la alerta general.

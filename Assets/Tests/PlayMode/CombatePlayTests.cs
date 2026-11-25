@@ -329,6 +329,102 @@ namespace ChristmasGear.Tests
             Assert.IsFalse(GestorJuego.MetaRevelada);
         }
 
+        // Taser recogido
+
+        [UnityTest]
+        public IEnumerator TomarTaser_DeGuardiaCaido_UnaVez()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            g.Noquear();
+            yield return null;
+            j.Accion();
+            Assert.IsFalse(g.TieneTaser);
+            Assert.AreEqual(1, j.Taser.Tiros);
+            Assert.IsNull(j.Sujeto, "La primera E solo toma el taser");
+            j.Accion();
+            Assert.AreSame(g, j.Sujeto, "La segunda E sujeta el cuerpo");
+            Assert.IsTrue(j.Sujecion.ConCuerpo);
+        }
+
+        [UnityTest]
+        public IEnumerator Disparar_DerribaAlPrimerGuardiaA6m_YQuedaInutil()
+        {
+            var caido = FabricaPersonajes.CrearGuardia(new Vector3(1f, 0f, 0f), 0f);
+            var primero = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 3f), 0f);
+            var segundo = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 5f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            caido.Noquear();
+            Assert.IsTrue(j.TomarTaser());
+            Assert.IsTrue(j.DispararTaser());
+            Assert.AreEqual(EstadoGuardia.Inconsciente, primero.Estado);
+            Assert.AreNotEqual(EstadoGuardia.Inconsciente, segundo.Estado, "Solo el primero que alcanza");
+            Assert.AreEqual(0, j.Taser.Tiros);
+            Assert.IsTrue(j.Taser.Inutilizada);
+            Assert.IsFalse(j.DispararTaser());
+            yield return new WaitForSeconds(ArmaRecogida.DuracionAviso + 0.1f);
+            Assert.IsFalse(j.Taser.Inutilizada);
+        }
+
+        [UnityTest]
+        public IEnumerator Disparar_FueraDeAlcance_GastaElTiroIgual()
+        {
+            var caido = FabricaPersonajes.CrearGuardia(new Vector3(1f, 0f, 0f), 0f);
+            var lejos = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, ReglasCombate.AlcanceTaser + 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            caido.Noquear();
+            j.TomarTaser();
+            Assert.IsTrue(j.DispararTaser());
+            Assert.AreNotEqual(EstadoGuardia.Inconsciente, lejos.Estado);
+            Assert.AreEqual(0, j.Taser.Tiros);
+            Assert.IsTrue(j.Taser.Inutilizada);
+        }
+
+        [UnityTest]
+        public IEnumerator Disparar_EmiteRuido6m()
+        {
+            var caido = FabricaPersonajes.CrearGuardia(new Vector3(-1f, 0f, 0f), 0f);
+            var oyente = FabricaPersonajes.CrearGuardia(new Vector3(5.5f, 0f, 0f), 90f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            caido.Noquear();
+            j.TomarTaser();
+            Assert.AreEqual(EstadoGuardia.Patrullando, oyente.Estado);
+            j.DispararTaser();
+            yield return null;
+            Assert.AreNotEqual(EstadoGuardia.Patrullando, oyente.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator SinTaser_VNoHaceNada()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 3f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Assert.IsFalse(j.DispararTaser());
+            Assert.IsFalse(j.Taser.Inutilizada);
+            yield return null;
+            Assert.AreNotEqual(EstadoGuardia.Inconsciente, g.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator TomarTaser_NoAcumula()
+        {
+            var a = FabricaPersonajes.CrearGuardia(new Vector3(1f, 0f, 0f), 0f);
+            var b = FabricaPersonajes.CrearGuardia(new Vector3(-1f, 0f, 0f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            a.Noquear();
+            b.Matar();
+            Assert.IsTrue(j.TomarTaser());
+            Assert.IsFalse(j.TomarTaser(), "Solo lleva uno");
+            Assert.AreEqual(1, j.Taser.Tiros);
+            Assert.IsTrue(a.TieneTaser != b.TieneTaser, "Solo se quitó uno");
+        }
+
         // Restricciones
 
         [UnityTest]

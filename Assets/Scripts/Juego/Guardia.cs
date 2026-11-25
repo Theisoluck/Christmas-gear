@@ -304,6 +304,16 @@ namespace ChristmasGear.Juego
             Cerebro.OirRuido(origen);
         }
 
+        /// Dorian le quita el taser estando en el suelo.
+        public bool QuitarTaser()
+        {
+            if (!TieneTaser || !Cerebro.Caido) return false;
+            TieneTaser = false;
+            var t = Buscar(transform, "Taser");
+            if (t != null) t.gameObject.SetActive(false);
+            return true;
+        }
+
         /// Lo deja inconsciente. Con forzar (combo o estrangulamiento) también vale si está alertado.
         public void Noquear(bool forzar = false)
         {

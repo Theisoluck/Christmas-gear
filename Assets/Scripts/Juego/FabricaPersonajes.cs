@@ -253,7 +253,15 @@ namespace ChristmasGear.Juego
                 Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.055f, 0f), new Vector3(0.068f, 0.11f, 0.078f), Oliva, patron: Patron.Tela);
                 Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.125f, 0f), new Vector3(0.072f, 0.05f, 0.082f), CueroOscuro, patron: Patron.Cuero);
                 if (i == 0) { anim.BrazoIzq = hombro; anim.CodoIzq = codo; }
-                else { anim.BrazoDer = hombro; anim.CodoDer = codo; }
+                else
+                {
+                    anim.BrazoDer = hombro;
+                    anim.CodoDer = codo;
+                    // Taser recogido de un guardia: solo se ve mientras le queda el tiro.
+                    var taser = Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.15f, 0.05f), new Vector3(0.035f, 0.035f, 0.12f), Negro);
+                    taser.name = "TaserMano";
+                    taser.SetActive(false);
+                }
             }
         }
 
@@ -314,7 +322,7 @@ namespace ChristmasGear.Juego
                     anim.BrazoDer = hombro;
                     anim.CodoDer = codo;
                     // Taser en la mano derecha, con la chispa que parpadea mientras carga.
-                    Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.33f, 0.1f), new Vector3(0.06f, 0.06f, 0.22f), Negro);
+                    Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.33f, 0.1f), new Vector3(0.06f, 0.06f, 0.22f), Negro).name = "Taser";
                     var chispa = Pieza(PrimitiveType.Sphere, codo, new Vector3(0f, -0.33f, 0.23f), Vector3.one * 0.08f, new Color(0.5f, 0.85f, 1f));
                     chispa.name = "Chispa";
                     chispa.SetActive(false);
