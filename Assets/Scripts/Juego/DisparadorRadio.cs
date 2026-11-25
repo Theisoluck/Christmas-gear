@@ -5,9 +5,11 @@ using UnityEngine;
 
 namespace ChristmasGear.Juego
 {
-    /// Conversación por radio. Cada línea es "Hablante|Texto". Texto en borrador, pendiente de aprobación.
+    /// Llamada por radio en una estación y frecuencia. Cada línea es "Hablante|Texto". Texto en borrador, pendiente de aprobación.
     public class DisparadorRadio : MonoBehaviour
     {
+        public string Estacion;
+        public float Frecuencia = 118f;
         [TextArea] public string[] Lineas;
 
         void OnTriggerEnter(Collider otro)

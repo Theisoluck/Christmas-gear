@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChristmasGear.Nucleo;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -17,21 +18,33 @@ namespace ChristmasGear.Juego
         static int puntoActual = -1;
         static int bolasGuardadas;
         static readonly HashSet<string> radiosVistos = new HashSet<string>();
+        static string radioPendiente;
+        static float frecuenciaAnterior = LlamadaRadio.DialMin;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ReiniciarEstatico()
         {
             Instancia = null;
+            ReiniciarPartida();
+        }
+
+        /// Olvida el progreso de la partida: punto de control, bolas, llamadas vistas, la pendiente y la última frecuencia.
+        public static void ReiniciarPartida()
+        {
             puntoActual = -1;
             bolasGuardadas = 0;
             radiosVistos.Clear();
+            radioPendiente = null;
+            frecuenciaAnterior = LlamadaRadio.DialMin;
         }
+
+        /// Llamada que espera a que termine la alerta. Sobrevive a la reaparición.
+        public static string RadioPendiente => radioPendiente;
 
         public DisparadorRadio RadioInicial;
 
         public EstadoJuego Estado { get; private set; } = EstadoJuego.Titulo;
-        public string[] LineasRadio { get; private set; }
-        public int LineaActual { get; private set; }
+        public LlamadaRadio Llamada { get; private set; }
 
         float tiempoAtrapado;
 
@@ -68,23 +81,17 @@ namespace ChristmasGear.Juego
             switch (Estado)
             {
                 case EstadoJuego.Titulo:
-                    if (Controles.Presionado(Controles.Confirmar))
-                    {
-                        RegistrarPunto(0);
-                        if (RadioInicial != null) MostrarRadio(RadioInicial);
-                        else Estado = EstadoJuego.Jugando;
-                    }
+                    if (Controles.Presionado(Controles.Confirmar)) Jugar();
                     else if (Controles.Presionado(Controles.Pausa)) Salir();
                     break;
                 case EstadoJuego.Radio:
-                    if (Controles.Presionado(Controles.Avanzar))
-                    {
-                        LineaActual++;
-                        if (LineaActual >= LineasRadio.Length) Estado = EstadoJuego.Jugando;
-                    }
+                    // El juego está detenido durante la radio: la llamada avanza en tiempo real.
+                    Llamada.Actualizar(Time.unscaledDeltaTime);
+                    if (Controles.Presionado(Controles.Avanzar)) AvanzarRadio();
                     break;
                 case EstadoJuego.Jugando:
                     if (Controles.Presionado(Controles.Pausa)) Estado = EstadoJuego.Pausa;
+                    else if (radioPendiente != null && !AlertaActiva) AbrirPendiente();
                     break;
                 case EstadoJuego.Pausa:
                     if (Controles.Presionado(Controles.Pausa)) Estado = EstadoJuego.Jugando;
@@ -108,13 +115,54 @@ namespace ChristmasGear.Juego
             bolasGuardadas = Jugador.Actual != null ? Jugador.Actual.BolasNieve : 0;
         }
 
+        /// Empieza la partida desde el título: registra el primer punto de control y abre la llamada inicial.
+        public void Jugar()
+        {
+            RegistrarPunto(0);
+            Estado = EstadoJuego.Jugando;
+            if (RadioInicial != null) MostrarRadio(RadioInicial);
+        }
+
+        static bool AlertaActiva => DirectorAlerta.Existe && DirectorAlerta.Instancia.Fase != FaseAlerta.Normal;
+
+        void AbrirPendiente()
+        {
+            foreach (var r in FindObjectsByType<DisparadorRadio>())
+            {
+                if (r.name != radioPendiente) continue;
+                MostrarRadio(r);
+                return;
+            }
+            radioPendiente = null;
+        }
+
+        /// Espacio en la radio: salta la sintonía, completa la línea o pasa a la siguiente. Al final cuelga.
+        public void AvanzarRadio()
+        {
+            if (Estado != EstadoJuego.Radio || Llamada == null) return;
+            if (Llamada.Fase == FaseLlamada.Sintonizando) DirectorAudio.Instancia.DetenerEfectos();
+            Llamada.Avanzar();
+            if (Llamada.Fase != FaseLlamada.Terminada) return;
+            Estado = EstadoJuego.Jugando;
+            DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipChasquido);
+        }
+
         public void MostrarRadio(DisparadorRadio radio)
         {
             if (radio == null || radio.Lineas == null || radio.Lineas.Length == 0) return;
-            if (!radiosVistos.Add(radio.name)) return;
-            LineasRadio = radio.Lineas;
-            LineaActual = 0;
+            if (radiosVistos.Contains(radio.name)) return;
+            // En plena alerta no se interrumpe al jugador: la llamada espera a que la alerta vuelva a Normal.
+            if (AlertaActiva)
+            {
+                radioPendiente = radio.name;
+                return;
+            }
+            radiosVistos.Add(radio.name);
+            if (radioPendiente == radio.name) radioPendiente = null;
+            Llamada = new LlamadaRadio(radio.Estacion, radio.Frecuencia, frecuenciaAnterior, radio.Lineas);
+            frecuenciaAnterior = radio.Frecuencia;
             Estado = EstadoJuego.Radio;
+            DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipEstatica);
         }
 
         public static void Atrapar()
@@ -137,9 +185,7 @@ namespace ChristmasGear.Juego
 
         static void VolverAlTitulo()
         {
-            puntoActual = -1;
-            bolasGuardadas = 0;
-            radiosVistos.Clear();
+            ReiniciarPartida();
             Recargar();
         }
 

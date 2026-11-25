@@ -158,11 +158,10 @@ namespace ChristmasGear.Juego
 
         void DibujarRadio(GestorJuego gestor, float anchoVirtual)
         {
-            if (gestor.LineasRadio == null || gestor.LineaActual >= gestor.LineasRadio.Length) return;
-            string linea = gestor.LineasRadio[gestor.LineaActual];
-            int sep = linea.IndexOf('|');
-            string hablante = sep >= 0 ? linea.Substring(0, sep) : "";
-            string contenido = sep >= 0 ? linea.Substring(sep + 1) : linea;
+            var llamada = gestor.Llamada;
+            if (llamada == null || llamada.Fase == FaseLlamada.Terminada) return;
+            string hablante = llamada.Hablante;
+            string contenido = llamada.TextoVisible;
             bool esDorian = hablante == "Dorian";
 
             Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0.05f, 0.03f, 0.75f));
