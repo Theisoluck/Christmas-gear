@@ -265,19 +265,15 @@ namespace ChristmasGear.Juego
             controlador.radius = Radio;
             controlador.height = h;
             controlador.center = new Vector3(0f, h * 0.5f, 0f);
+            // Acostar al modelo es trabajo de la animación (pivote Raiz), no del contenedor Visual:
+            // así el ciclo de arrastre dobla brazos y rodillas en lugar de arrastrar un muñeco rígido.
+            if (animador != null) animador.Arrastrando = Postura == Postura.Arrastrado;
             if (Visual == null) return;
-            if (Postura == Postura.Arrastrado)
-            {
-                Visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                Visual.localPosition = new Vector3(0f, 0.2f, -0.65f);
-                Visual.localScale = Vector3.one;
-            }
-            else
-            {
-                Visual.localRotation = Quaternion.identity;
-                Visual.localPosition = Vector3.zero;
-                Visual.localScale = new Vector3(1f, h / AlturaPie, 1f);
-            }
+            Visual.localRotation = Quaternion.identity;
+            Visual.localPosition = Vector3.zero;
+            Visual.localScale = Postura == Postura.Arrastrado
+                ? Vector3.one
+                : new Vector3(1f, h / AlturaPie, 1f);
         }
 
         bool CabeDePie(float altura)

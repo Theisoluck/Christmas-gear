@@ -22,9 +22,15 @@ namespace ChristmasGear.Juego
         public float Amplitud = 35f;
         /// Metros que recorre en un paso completo (izquierda y derecha).
         public float Zancada = 1.2f;
+        /// Metros por ciclo de brazos cuando Dorian va boca abajo.
+        public const float ZancadaArrastre = 0.55f;
+        /// Velocidad de arrastre que completa la amplitud del ciclo.
+        public const float VelArrastreAnim = 0.7f;
         public float Rebote = 0.03f;
         /// Oscilación leve del torso, como respiración (guardia inconsciente).
         public bool Respira;
+        /// Arrastrarse usa el ciclo boca abajo en lugar del ciclo de caminar.
+        public bool Arrastrando { get; set; }
 
         public bool Reproduciendo => secuencia != null || mantenida;
         /// Peso de la capa de poses sobre el ciclo de caminar (0 a 1).
@@ -136,10 +142,14 @@ namespace ChristmasGear.Juego
             // Un salto grande en un cuadro (reaparecer, esconderse) no cuenta como caminar.
             if (velocidad > 12f) velocidad = 0f;
 
-            float objetivo = Mathf.Clamp01(velocidad / 1.5f);
+            float referencia = Arrastrando ? VelArrastreAnim : 1.5f;
+            float objetivo = Mathf.Clamp01(velocidad / referencia);
             intensidad = Mathf.Lerp(intensidad, objetivo, 1f - Mathf.Exp(-10f * dt));
-            fase += velocidad * dt / Zancada * Mathf.PI * 2f;
+            float zancada = Arrastrando ? ZancadaArrastre : Zancada;
+            fase += velocidad * dt / zancada * Mathf.PI * 2f;
             if (fase > Mathf.PI * 2f) fase -= Mathf.PI * 2f;
+
+            if (Arrastrando) return BibliotecaPoses.CicloArrastre(fase, intensidad);
 
             float ang = Mathf.Sin(fase) * Amplitud * intensidad;
             // La rodilla se dobla cuando la pierna va hacia delante, con un desfase respecto a la cadera.

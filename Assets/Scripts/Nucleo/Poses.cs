@@ -108,6 +108,28 @@ namespace ChristmasGear.Nucleo
             .Con(Articulacion.RodillaDer, 18f)
             .Desplazada(new Vector3(0f, 0.18f, 0f));
 
+        /// Ciclo de arrastre boca abajo. La raíz acuesta el modelo, la cabeza mira al frente y
+        /// brazos y piernas se alternan. Con intensidad cero queda la pose tendida de reposo.
+        /// Fase 0: brazo izquierdo adelantado y derecho recogido; media vuelta los intercambia.
+        public static PoseCuerpo CicloArrastre(float fase, float intensidad)
+        {
+            float i = Mathf.Clamp01(intensidad);
+            float s = Mathf.Sin(fase);
+            float c = Mathf.Cos(fase);
+            return N
+                .Con(Articulacion.Raiz, 90f)
+                .Con(Articulacion.Torso, 4f + Mathf.Sin(fase * 2f) * 2f * i)
+                .Con(Articulacion.Cabeza, -70f + c * 4f * i)
+                .Con(Articulacion.HombroIzq, -100f + s * 40f * i)
+                .Con(Articulacion.HombroDer, -100f - s * 40f * i)
+                .Con(Articulacion.CodoIzq, -35f - Mathf.Max(0f, s) * 15f * i)
+                .Con(Articulacion.CodoDer, -35f - Mathf.Max(0f, -s) * 15f * i)
+                .Con(Articulacion.CaderaIzq, -30f - s * 18f * i)
+                .Con(Articulacion.CaderaDer, -30f + s * 18f * i)
+                .Con(Articulacion.RodillaIzq, 65f + Mathf.Max(0f, s) * 15f * i)
+                .Con(Articulacion.RodillaDer, 65f + Mathf.Max(0f, -s) * 15f * i);
+        }
+
         /// Dorian arrastrando: inclinado hacia atrás, brazos al frente y rodillas flexionadas.
         public static readonly PoseCuerpo ArrastrarDorian = N
             .Con(Articulacion.Torso, -12f)

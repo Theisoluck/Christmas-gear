@@ -101,6 +101,33 @@ namespace ChristmasGear.Tests
         }
 
         [Test]
+        public void CicloArrastre_AcuestaElCuerpoYLevantaLaCabeza()
+        {
+            var p = BibliotecaPoses.CicloArrastre(0f, 1f);
+            Assert.AreEqual(90f, Quaternion.Angle(Quaternion.identity, p.Rot[(int)Articulacion.Raiz]), 1f);
+            Assert.AreEqual(70f, Quaternion.Angle(Quaternion.identity, p.Rot[(int)Articulacion.Cabeza]), 6f);
+            Assert.Greater(Quaternion.Angle(Quaternion.identity, p.Rot[(int)Articulacion.RodillaIzq]), 45f);
+        }
+
+        [Test]
+        public void CicloArrastre_BrazosYPiernasSeAlternan()
+        {
+            var a = BibliotecaPoses.CicloArrastre(Mathf.PI * 0.5f, 1f);
+            var b = BibliotecaPoses.CicloArrastre(Mathf.PI * 1.5f, 1f);
+            Assert.Greater(Quaternion.Angle(a.Rot[(int)Articulacion.HombroIzq], a.Rot[(int)Articulacion.HombroDer]), 60f);
+            Assert.Greater(Quaternion.Angle(a.Rot[(int)Articulacion.HombroIzq], b.Rot[(int)Articulacion.HombroIzq]), 60f);
+            Assert.Greater(Quaternion.Angle(a.Rot[(int)Articulacion.CaderaIzq], b.Rot[(int)Articulacion.CaderaIzq]), 20f);
+        }
+
+        [Test]
+        public void CicloArrastre_QuietoSigueBocaAbajo()
+        {
+            var quieto = BibliotecaPoses.CicloArrastre(Mathf.PI * 0.5f, 0f);
+            Assert.AreEqual(90f, Quaternion.Angle(Quaternion.identity, quieto.Rot[(int)Articulacion.Raiz]), 1f);
+            Assert.Less(Quaternion.Angle(quieto.Rot[(int)Articulacion.HombroIzq], quieto.Rot[(int)Articulacion.HombroDer]), 1f);
+        }
+
+        [Test]
         public void Biblioteca_SecuenciasValidas()
         {
             var todas = new[]
