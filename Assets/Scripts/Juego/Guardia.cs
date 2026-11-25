@@ -24,6 +24,7 @@ namespace ChristmasGear.Juego
         public float DistCaptura = 0.9f;
         public float AlturaOjos = 1.7f;
         public Transform Visual;
+        public AnimadorPiezas Animador { get; private set; }
 
         public CerebroGuardia Cerebro { get; } = new CerebroGuardia();
         public EstadoGuardia Estado => Cerebro.Estado;
@@ -56,6 +57,7 @@ namespace ChristmasGear.Juego
         {
             agente = GetComponent<NavMeshAgent>();
             capsula = GetComponent<CapsuleCollider>();
+            Animador = GetComponent<AnimadorPiezas>();
             puesto = transform.position;
             yawPuesto = transform.eulerAngles.y;
             chispa = Buscar(transform, "Chispa");
@@ -255,25 +257,31 @@ namespace ChristmasGear.Juego
             ViendoJugador = false;
             reportado = false;
             if (agente.isOnNavMesh) agente.ResetPath();
-            if (Visual != null)
+            if (Animador != null)
             {
-                Visual.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-                Visual.localPosition = new Vector3(0f, 0.35f, 0f);
+                Animador.Respira = true;
+                Animador.Reproducir(BibliotecaPoses.Caer, true);
             }
-            if (capsula != null)
-            {
-                capsula.direction = 2;
-                capsula.center = new Vector3(0f, 0.35f, -0.6f);
-            }
+            // El colisionador se acuesta cuando el cuerpo ya tocó el suelo.
+            CancelInvoke(nameof(AcostarCapsula));
+            Invoke(nameof(AcostarCapsula), BibliotecaPoses.Caer.Duracion);
+        }
+
+        void AcostarCapsula()
+        {
+            if (capsula == null || Estado != EstadoGuardia.Inconsciente) return;
+            capsula.direction = 2;
+            capsula.center = new Vector3(0f, 0.35f, -0.6f);
         }
 
         void Despertar()
         {
             reportado = false;
-            if (Visual != null)
+            CancelInvoke(nameof(AcostarCapsula));
+            if (Animador != null)
             {
-                Visual.localRotation = Quaternion.identity;
-                Visual.localPosition = Vector3.zero;
+                Animador.Respira = false;
+                Animador.Reproducir(BibliotecaPoses.Levantarse);
             }
             if (capsula != null)
             {

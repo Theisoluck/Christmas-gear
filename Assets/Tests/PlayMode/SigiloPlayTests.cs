@@ -254,5 +254,35 @@ namespace ChristmasGear.Tests
             Assert.IsFalse(g.TaserCargando);
             Assert.IsFalse(j.Electrocutado);
         }
+
+        [UnityTest]
+        public IEnumerator Noquear_CaeEnVariosCuadros()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            yield return null;
+            var raiz = g.Animador.Hueso(Articulacion.Raiz);
+            g.Noquear();
+            yield return null;
+            Assert.Less(Quaternion.Angle(Quaternion.identity, raiz.localRotation), 30f, "No se acuesta de golpe");
+            yield return new WaitForSeconds(0.8f);
+            Assert.Less(Quaternion.Angle(BibliotecaPoses.Tendido.Rot[(int)Articulacion.Raiz], raiz.localRotation), 5f);
+            Assert.AreEqual(EstadoGuardia.Inconsciente, g.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator Despertar_SeLevantaAnimado()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            yield return null;
+            var raiz = g.Animador.Hueso(Articulacion.Raiz);
+            g.Noquear();
+            yield return new WaitForSeconds(0.8f);
+            g.Cerebro.Actualizar(CerebroGuardia.TiempoInconsciente + 1f, false);
+            yield return null;
+            Assert.AreNotEqual(EstadoGuardia.Inconsciente, g.Estado);
+            Assert.Greater(Quaternion.Angle(Quaternion.identity, raiz.localRotation), 45f, "Se levanta poco a poco");
+            yield return new WaitForSeconds(1.2f);
+            Assert.Less(Quaternion.Angle(Quaternion.identity, raiz.localRotation), 5f);
+        }
     }
 }
