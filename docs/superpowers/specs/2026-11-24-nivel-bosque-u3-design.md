@@ -111,9 +111,10 @@ Movimiento de los guardias con NavMesh.
 - Sin guardado en disco en esta entrega. Esto cierra la decisión pendiente 7 solo para la U3.
 
 ### 6.7 Radio
-- Una conversación al inicio del nivel y, como máximo, dos más breves en momentos clave (por ejemplo al llegar a la base). Pantalla de radio con dos retratos, nombre y texto que avanza con tecla. El juego se pausa durante la radio.
-- Los diálogos viven en datos (ScriptableObject), no en código.
-- El texto es un borrador para que Axel lo apruebe. Interlocutor y nombre: ver sección 12.
+- Dorian habla con Sebastian, un duende veterano que fue jefe del taller. Hay cinco llamadas, una por zona, y cada zona tiene su estación y frecuencia: CLARO NORTE 118.20, PINO VIEJO 121.45, CABAÑA 124.85, ALAMBRADA 127.30 y BASE GRIS 130.05. Detalle: `docs/superpowers/specs/2026-11-24-radio-estaciones-retratos-design.md`.
+- La llamada de la zona 1 se abre al empezar. Las demás, al cruzar el volumen de su zona. Cada una suena una sola vez por partida, también tras reaparecer. Si el jugador cruza durante una alerta, la llamada espera a que la alerta vuelva a Normal.
+- Pantalla de radio: estática y dial que se mueve de la frecuencia anterior a la nueva, retratos pixelados de 32x32 que parpadean, mueven la boca al hablar y tienen interferencias, y texto que se escribe letra por letra. Espacio o E completa la línea o pasa a la siguiente. Al colgar suena un chasquido. El juego se pausa durante la radio.
+- Los diálogos viven en los componentes `DisparadorRadio` de la escena, que escribe `ConstructorNivel`. El texto es un borrador para que Axel lo apruebe (sección 12).
 
 ### 6.8 Interfaz
 - Pantalla de título: Jugar y Salir. Pausa: Continuar, Reiniciar desde punto de control y Salir al título.
@@ -165,7 +166,6 @@ Todo el audio se sintetiza por código (`Sintetizador.cs`), sin archivos externo
 
 ## 12. Pendiente de Axel
 
-- Quién habla por radio con Dorian y cómo se llama.
 - Si el título del juego aparece en la pantalla de título (decisión pendiente 1) y cuál es.
 - Aprobar el borrador de los diálogos de radio.
 

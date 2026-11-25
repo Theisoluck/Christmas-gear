@@ -166,6 +166,14 @@ namespace ChristmasGear.EditorTools
             m.transform.SetParent(nivel, true);
         }
 
+        static DisparadorRadio Llamada(DisparadorRadio d, string estacion, float frecuencia, string[] lineas)
+        {
+            d.Estacion = estacion;
+            d.Frecuencia = frecuencia;
+            d.Lineas = lineas;
+            return d;
+        }
+
         static GameObject Volumen(string nombre, Vector3 centro, Vector3 tam)
         {
             var go = new GameObject(nombre);
@@ -558,27 +566,52 @@ namespace ChristmasGear.EditorTools
                 new Vector3(-4f, 0f, 116f), new Vector3(-3f, 0f, 122f), new Vector3(0f, 0f, 126.5f)
             };
 
+            // Llamadas de Sebastian: una por zona, cada una en su estación y frecuencia.
             var radioInicial = new GameObject("RadioInicial").AddComponent<DisparadorRadio>();
             radioInicial.transform.SetParent(gestorGo.transform, false);
-            radioInicial.Lineas = new[]
+            Llamada(radioInicial, "EST. CLARO NORTE", 118.2f, new[]
             {
-                "Contacto|Dorian, ¿me escuchas? Habla tu contacto. Lograste salir del taller.",
+                "Sebastian|Dorian, ¿me escuchas? Soy Sebastian. Lograste salir del taller.",
                 "Dorian|Sí. Los demás siguen adentro. Y Santa...",
-                "Contacto|Se lo llevaron a una base de la corporación, al otro lado del bosque. Tienes que llegar a la entrada sin que te vean.",
-                "Contacto|No eres un soldado. Agáchate con C, arrástrate con Z y métete en los arbustos para esconderte.",
-                "Contacto|Junto a un montón de regalos, toma una caja con E y póntela o quítatela con G. Quieto, pasas por un regalo más.",
-                "Contacto|Si un guardia te da la espalda, acércate agachado y usa E para dejarlo fuera de combate. Con F lanzas bolas de nieve para distraerlos.",
+                "Sebastian|Se lo llevaron a una base de la corporación, al otro lado del bosque. Tienes que llegar a la entrada sin que te vean.",
+                "Sebastian|No eres un soldado. Agáchate con C, arrástrate con Z y métete en los arbustos para esconderte.",
+                "Sebastian|Si un guardia te da la espalda, acércate agachado y usa E para dejarlo fuera de combate. Con F lanzas bolas de nieve para distraerlos.",
                 "Dorian|Entendido. Voy para allá."
-            };
+            });
             gestor.RadioInicial = radioInicial;
 
-            var radioBase = Volumen("RadioBase", new Vector3(0f, 1.5f, 112f), new Vector3(25f, 3f, 2f)).AddComponent<DisparadorRadio>();
-            radioBase.Lineas = new[]
-            {
-                "Contacto|Esa es la entrada de la base. Un guardia vigila la puerta.",
-                "Contacto|Busca la forma de llegar a la puerta sin que te vea.",
-                "Dorian|Voy a intentarlo."
-            };
+            Llamada(Volumen("RadioSendero", new Vector3(0f, 1.5f, 18f), new Vector3(15f, 3f, 2f)).AddComponent<DisparadorRadio>(),
+                "EST. PINO VIEJO", 121.45f, new[]
+                {
+                    "Sebastian|Te cambié de frecuencia, aquí nos oyen menos. Este sendero lo patrulla un guardia.",
+                    "Sebastian|Junto a un montón de regalos, toma una caja con E y póntela o quítatela con G. Quieto, pasas por un regalo más.",
+                    "Dorian|¿Una caja? ¿En serio?",
+                    "Sebastian|En serio. Y recoge nieve en los montículos, te va a servir."
+                });
+
+            Llamada(Volumen("RadioPuesto", new Vector3(0f, 1.5f, 51.5f), new Vector3(15f, 3f, 2f)).AddComponent<DisparadorRadio>(),
+                "EST. CABAÑA", 124.85f, new[]
+                {
+                    "Sebastian|Ese es el puesto de vigilancia. Tienes dos caminos: las cajas del oeste o el arroyo congelado del este.",
+                    "Sebastian|El puente del arroyo es bajo. Tendrás que pasarlo arrastrándote.",
+                    "Dorian|Elijo yo, entonces."
+                });
+
+            Llamada(Volumen("RadioValla", new Vector3(0f, 1.5f, 85f), new Vector3(33f, 3f, 2f)).AddComponent<DisparadorRadio>(),
+                "EST. ALAMBRADA", 127.3f, new[]
+                {
+                    "Sebastian|Adelante está la valla. Hay una puerta lateral al este y un hueco abajo, al oeste.",
+                    "Sebastian|Si te descubren, los guardias alertados te pueden alcanzar con el taser. Rompe su línea de visión.",
+                    "Dorian|Entendido."
+                });
+
+            Llamada(Volumen("RadioBase", new Vector3(0f, 1.5f, 112f), new Vector3(25f, 3f, 2f)).AddComponent<DisparadorRadio>(),
+                "EST. BASE GRIS", 130.05f, new[]
+                {
+                    "Sebastian|Esa es la entrada de la base. Un guardia vigila la puerta.",
+                    "Sebastian|Busca la forma de llegar a la puerta sin que te vea.",
+                    "Dorian|Voy a intentarlo."
+                });
 
             var p0 = new GameObject("PuntoControl0").AddComponent<PuntoControl>();
             p0.transform.SetParent(nivel, false);

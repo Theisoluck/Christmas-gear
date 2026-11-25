@@ -11,10 +11,11 @@ Juego 3D corto de sigilo navideño (Unidad 3, Desarrollo de Videojuegos, UTEZ). 
 - Diseño de la entrega U3: `docs/superpowers/specs/2026-11-24-nivel-bosque-u3-design.md`.
 - Plan: `docs/superpowers/plans/2026-11-24-nivel-bosque-jugable.md`.
 - Arbustos automáticos, caja de regalo, taser y audio: diseño `docs/superpowers/specs/2026-11-24-arbustos-cajas-taser-audio-design.md` y plan `docs/superpowers/plans/2026-11-24-arbustos-cajas-taser-audio.md`.
+- Radio con estaciones y retratos animados: diseño `docs/superpowers/specs/2026-11-24-radio-estaciones-retratos-design.md` y plan `docs/superpowers/plans/2026-11-24-radio-estaciones-retratos.md`.
 
 ## Estructura
-- `Assets/Scripts/Nucleo`: lógica pura y probada (visión, ruido, sospecha, estados del guardia, alerta global, movimiento relativo a la cámara, camuflaje de la caja de regalo en `Camuflaje.cs`, carga del taser en `CargaTaser.cs`, audio sintetizado en `Sintetizador.cs` y tabla de pasos en `Pasos.cs`).
-- `Assets/Scripts/Juego`: componentes de escena (Jugador, Guardia, directores de alerta, cámara y audio, GestorJuego, Interfaz IMGUI, FabricaPersonajes, MontonRegalos). `DirectorAudio` vive en el objeto GestorJuego y se crea solo si falta. Las teclas están en `Controles.cs`.
+- `Assets/Scripts/Nucleo`: lógica pura y probada (visión, ruido, sospecha, estados del guardia, alerta global, movimiento relativo a la cámara, camuflaje de la caja de regalo en `Camuflaje.cs`, carga del taser en `CargaTaser.cs`, audio sintetizado en `Sintetizador.cs`, tabla de pasos en `Pasos.cs`, llamada de radio con su dial en `LlamadaRadio.cs` y boca y parpadeo en `AnimacionRadio.cs`).
+- `Assets/Scripts/Juego`: componentes de escena (Jugador, Guardia, directores de alerta, cámara y audio, GestorJuego, Interfaz IMGUI, FabricaPersonajes, MontonRegalos, retratos pixelados de la radio en `Retratos.cs`). `DirectorAudio` vive en el objeto GestorJuego y se crea solo si falta. Las teclas están en `Controles.cs`.
 - `Assets/Scripts/Editor/ConstructorNivel.cs`: arma `Assets/Scenes/Bosque.unity` desde código (menú Christmas Gear > Construir nivel del bosque). Para cambiar el nivel, edita este script y vuelve a construir: no edites la escena a mano.
 - Materiales generados en `Assets/Art/Materiales` y texturas pixeladas de 32 px en `Assets/Art/Texturas` (`Texturas.cs` las genera por código).
 - Personajes de piezas armados en `FabricaPersonajes.cs` y animados por código con `AnimadorPiezas.cs`. Cámara: `DirectorCamara.cs` (tercera persona desde arriba, transparenta lo que tapa a Dorian). Radar: `Radar.cs`, que marca como meta el último punto de `RutaGuia.cs`.
