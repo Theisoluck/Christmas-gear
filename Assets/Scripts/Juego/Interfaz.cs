@@ -89,6 +89,7 @@ namespace ChristmasGear.Juego
             }
 
             DibujarIconosGuardias(escala);
+            DibujarInterrogatorio(escala);
             DibujarHud(anchoVirtual);
             if (estado != EstadoJuego.Fin) DibujarRadar(anchoVirtual);
 
@@ -155,6 +156,21 @@ namespace ChristmasGear.Juego
             Caja(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0.3f, 0.75f, 0.5f, 0.9f));
             GUI.DrawTexture(r, radar.Textura);
             Etiqueta(new Rect(r.x, r.yMax + 1, r.width, 14), "RADAR", monoPequeno, new Color(0.5f, 1f, 0.6f));
+        }
+
+        /// Respuesta del guardia sujetado, escrita en mono sobre su cabeza.
+        void DibujarInterrogatorio(float escala)
+        {
+            var j = Jugador.Actual;
+            var cam = Camera.main;
+            if (j == null || cam == null || j.Interrogatorio == null || j.GuardiaInterrogado == null) return;
+            Vector3 p = cam.WorldToScreenPoint(j.GuardiaInterrogado.transform.position + Vector3.up * 2.4f);
+            if (p.z < 0f) return;
+            const float ancho = 230f, alto = 44f;
+            var r = new Rect(p.x / escala - ancho * 0.5f, (Screen.height - p.y) / escala - alto, ancho, alto);
+            Caja(r, new Color(0f, 0f, 0f, 0.7f));
+            Etiqueta(new Rect(r.x + 6, r.y + 3, r.width - 12, 12), "GUARDIA", monoPequeno, new Color(1f, 0.85f, 0.4f));
+            Etiqueta(new Rect(r.x + 6, r.y + 15, r.width - 12, r.height - 17), j.Interrogatorio.TextoVisible, monoPequeno, Color.white);
         }
 
         void DibujarIconosGuardias(float escala)

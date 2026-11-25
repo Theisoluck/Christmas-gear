@@ -36,6 +36,19 @@ namespace ChristmasGear.Juego
             radiosVistos.Clear();
             radioPendiente = null;
             frecuenciaAnterior = LlamadaRadio.DialMin;
+            MetaRevelada = false;
+            TiempoRevelada = 0f;
+        }
+
+        /// Un guardia interrogado ya dijo dónde está Santa: el radar marca la meta. Sobrevive a la reaparición.
+        public static bool MetaRevelada { get; private set; }
+        public static float TiempoRevelada { get; private set; }
+
+        public static void RevelarMeta()
+        {
+            if (MetaRevelada) return;
+            MetaRevelada = true;
+            TiempoRevelada = Time.time;
         }
 
         /// Llamada que espera a que termine la alerta. Sobrevive a la reaparición.

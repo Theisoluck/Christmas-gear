@@ -28,6 +28,9 @@ namespace ChristmasGear.Juego
         /// Conserva su taser hasta que Dorian se lo quita estando en el suelo.
         public bool TieneTaser = true;
         public bool Interrogado;
+        /// Lo que dice un guardia interrogado: la pista de dónde está Santa.
+        public const string LineaSanta = "Está bien, está bien... Santa está en la base gris del norte. Cruza la valla por el hueco del oeste y sigue hasta la puerta.";
+        public const string LineaYaDijo = "Ya te dije todo.";
         /// Recibió un golpe del combo: no se mueve ni dispara.
         public bool Aturdido => aturdido > 0f;
         /// Dorian lo sujeta o arrastra: la escena lo mueve y su navegación queda apagada.

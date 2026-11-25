@@ -16,6 +16,7 @@ namespace ChristmasGear.Tests
         [UnitySetUp]
         public IEnumerator Preparar()
         {
+            GestorJuego.ReiniciarPartida();
             suelo = GameObject.CreatePrimitive(PrimitiveType.Plane);
             suelo.transform.localScale = new Vector3(6, 1, 6);
             muro = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -66,8 +67,33 @@ namespace ChristmasGear.Tests
         {
             Assert.AreEqual(Radar.ColorFondo, radar.PixelEn(new Vector3(-3f, 0f, 6f)), "Sin línea de ruta");
             Assert.AreEqual(Radar.ColorFondo, radar.PixelEn(new Vector3(-3f, 0f, -3f)), "Sin tramo recorrido");
-            Assert.AreEqual(Radar.ColorMeta, radar.PixelEn(new Vector3(-3f, 0f, 12f)), "La meta sigue");
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Radar_SinInterrogar_NoMuestraMeta()
+        {
+            Assert.IsFalse(GestorJuego.MetaRevelada);
+            Assert.AreEqual(Radar.ColorFondo, radar.PixelEn(new Vector3(-3f, 0f, 12f)), "La meta está oculta");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Interrogar_RevelaMeta_YQuedaMarcada()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            yield return null;
+            Assert.IsTrue(j.Sujetar());
+            Assert.IsTrue(j.Interrogar());
+            Assert.AreEqual(Guardia.LineaSanta, j.Interrogatorio.Texto);
+            Assert.IsFalse(GestorJuego.MetaRevelada, "Revela al terminar la línea");
+            yield return new WaitUntil(() => j.Interrogatorio == null || j.Interrogatorio.Completa);
+            yield return null;
+            Assert.IsTrue(GestorJuego.MetaRevelada);
+            Assert.IsTrue(g.Interrogado);
+            j.Soltar();
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(Radar.ColorMeta, radar.PixelEn(new Vector3(-3f, 0f, 12f)), "La meta queda en el radar");
         }
 
         [UnityTest]

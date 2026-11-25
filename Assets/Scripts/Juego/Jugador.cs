@@ -48,6 +48,9 @@ namespace ChristmasGear.Juego
         public bool SinControl => sinControl > 0f;
         /// Sin teclado (pruebas): si E está mantenida para estrangular.
         public bool EntradaEstrangular { get; set; }
+        /// Respuesta del guardia interrogado mientras se escribe en pantalla.
+        public LineaEscrita Interrogatorio { get; private set; }
+        public Guardia GuardiaInterrogado { get; private set; }
         /// Punto que los guardias intentan ver: la parte alta de Dorian según su postura.
         public Vector3 Centro => transform.position + Vector3.up * (controlador.height * 0.85f);
 
@@ -71,6 +74,7 @@ namespace ChristmasGear.Juego
         float enfriamientoGolpe;
         float cicloEstrangular;
         bool estrangulabaAntes;
+        bool respuestaCompleta;
 
         void Awake()
         {
@@ -118,6 +122,7 @@ namespace ChristmasGear.Juego
                 sinControl -= dt;
                 controlador.Move((empuje + Vector3.down) * dt);
             }
+            ActualizarInterrogatorio(dt);
             ActualizarSujecion(dt);
 
             if (!LeerTeclado || SinControl) return;
@@ -126,6 +131,7 @@ namespace ChristmasGear.Juego
             {
                 if (Controles.Presionado(Controles.Cobertura)) Soltar();
                 else if (Controles.Presionado(Controles.Golpe)) Matar();
+                else if (Controles.Presionado(Controles.Interrogar)) Interrogar();
                 Mover(Controles.Direccion(), false, dt);
                 return;
             }
@@ -423,9 +429,52 @@ namespace ChristmasGear.Juego
             if (Sujecion.ConCuerpo && !Sujeto.Cerebro.Caido) { Soltar(); return; }
 
             bool e = LeerTeclado ? Controles.Mantenido(Controles.Accion) : EntradaEstrangular;
-            var fin = Sujecion.Actualizar(dt, e, false);
+            // Mientras el guardia habla no intenta soltarse.
+            bool hablando = Interrogatorio != null && GuardiaInterrogado == Sujeto;
+            var fin = Sujecion.Actualizar(dt, e, hablando);
             AnimarEstrangulamiento(dt);
             if (fin != FinSujecion.Ninguno) Terminar(fin);
+        }
+
+        /// Pregunta al guardia sujetado dónde está Santa. La primera vez responde con la pista y el radar marca la meta.
+        public bool Interrogar()
+        {
+            if (Sujeto == null || Sujecion.ConCuerpo || Sujeto.Cerebro.Caido) return false;
+            if (Interrogatorio != null && !Interrogatorio.Terminada) return false;
+            GuardiaInterrogado = Sujeto;
+            Interrogatorio = new LineaEscrita("Guardia", Sujeto.Interrogado ? Guardia.LineaYaDijo : Guardia.LineaSanta);
+            respuestaCompleta = false;
+            return true;
+        }
+
+        void ActualizarInterrogatorio(float dt)
+        {
+            if (Interrogatorio == null) return;
+            // Si lo soltó, lo mató o lo dejó inconsciente antes de terminar, la respuesta se corta.
+            if (!respuestaCompleta && (GuardiaInterrogado == null || Sujeto != GuardiaInterrogado || GuardiaInterrogado.Cerebro.Caido))
+            {
+                Interrogatorio = null;
+                GuardiaInterrogado = null;
+                DirectorAudio.Instancia.DetenerVoz();
+                return;
+            }
+
+            int antes = Interrogatorio.LetrasVisibles;
+            Interrogatorio.Actualizar(dt);
+            if (PitidoTexto.Debe(Interrogatorio.Texto, antes, Interrogatorio.LetrasVisibles))
+                DirectorAudio.Instancia.Pitido(Interrogatorio.Hablante);
+
+            if (Interrogatorio.Completa && !respuestaCompleta)
+            {
+                respuestaCompleta = true;
+                if (Interrogatorio.Texto == Guardia.LineaSanta) GestorJuego.RevelarMeta();
+                GuardiaInterrogado.Interrogado = true;
+            }
+            if (Interrogatorio.Terminada)
+            {
+                Interrogatorio = null;
+                GuardiaInterrogado = null;
+            }
         }
 
         void AnimarEstrangulamiento(float dt)

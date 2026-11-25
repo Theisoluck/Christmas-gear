@@ -17,6 +17,7 @@ namespace ChristmasGear.Tests
         public IEnumerator Preparar()
         {
             Time.timeScale = 1f;
+            GestorJuego.ReiniciarPartida();
             raiz = new GameObject("RaizPrueba");
             var suelo = GameObject.CreatePrimitive(PrimitiveType.Plane);
             suelo.transform.SetParent(raiz.transform);
@@ -273,6 +274,59 @@ namespace ChristmasGear.Tests
             Assert.AreNotEqual(EstadoGuardia.Patrullando, observador.Estado);
             Assert.AreNotEqual(EstadoGuardia.Alertado, observador.Estado);
             Assert.IsFalse(AlertaGeneral);
+        }
+
+        // Interrogatorio
+
+        [UnityTest]
+        public IEnumerator Interrogar_SegundaVez_YaDijo()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            g.Interrogado = true;
+            yield return null;
+            j.Sujetar();
+            Assert.IsTrue(j.Interrogar());
+            Assert.AreEqual(Guardia.LineaYaDijo, j.Interrogatorio.Texto);
+            yield return new WaitUntil(() => j.Interrogatorio == null || j.Interrogatorio.Completa);
+            yield return null;
+            Assert.IsFalse(GestorJuego.MetaRevelada);
+        }
+
+        [UnityTest]
+        public IEnumerator Interrogar_SuenaPitidos()
+        {
+            FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Sujetar();
+            int antes = DirectorAudio.Instancia.PitidosEmitidos;
+            j.Interrogar();
+            yield return new WaitForSeconds(1f);
+            Assert.GreaterOrEqual(DirectorAudio.Instancia.PitidosEmitidos - antes, 3);
+        }
+
+        [UnityTest]
+        public IEnumerator Interrogar_PausaElEscape()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Sujetar();
+            yield return new WaitForSeconds(5f);
+            Assert.IsTrue(j.Interrogar());
+            yield return new WaitForSeconds(3f);
+            Assert.AreSame(g, j.Sujeto, "Mientras habla no se escapa");
+        }
+
+        [UnityTest]
+        public IEnumerator MetaRevelada_SeOlvidaAlVolverAlTitulo()
+        {
+            GestorJuego.RevelarMeta();
+            Assert.IsTrue(GestorJuego.MetaRevelada);
+            yield return null;
+            GestorJuego.ReiniciarPartida();
+            Assert.IsFalse(GestorJuego.MetaRevelada);
         }
 
         // Restricciones

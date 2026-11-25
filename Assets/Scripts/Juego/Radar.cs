@@ -158,11 +158,18 @@ namespace ChristmasGear.Juego
             Textura.Apply(false);
         }
 
-        /// Solo la meta: el radar no muestra la ruta sugerida.
+        /// Solo la meta, y solo después de que un guardia la revele. El radar no muestra la ruta sugerida.
         void DibujarMeta()
         {
-            if (ruta.Length > 0) Marca(ruta[ruta.Length - 1], 2, ColorMeta);
+            if (ruta.Length == 0 || !GestorJuego.MetaRevelada) return;
+            var meta = ruta[ruta.Length - 1];
+            // Pulso de 2 s al revelarse, para que el jugador note el punto nuevo.
+            float t = Time.time - GestorJuego.TiempoRevelada;
+            if (t < DuracionPulso && Mathf.FloorToInt(t * 4f) % 2 == 0) Marca(meta, 4, ColorMeta);
+            Marca(meta, 2, ColorMeta);
         }
+
+        const float DuracionPulso = 2f;
 
         void DibujarGuardia(Guardia g)
         {
