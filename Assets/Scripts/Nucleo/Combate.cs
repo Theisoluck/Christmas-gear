@@ -46,6 +46,9 @@ namespace ChristmasGear.Nucleo
         public const float TambaleoEscape = 0.5f;
         /// Tras soltarse, escapar o recuperarse de un golpe, el guardia tarda esto en poder atrapar por contacto.
         public const float GraciaCaptura = 1f;
+        public const int DanoTaser = 10;
+        public const int DanoGolpeGuardia = 20;
+        public const float AturdimientoTaser = 2.5f;
         public const float VelArrastre = 0.9f;
         public const float AlcanceTaser = 6f;
 
@@ -199,6 +202,95 @@ namespace ChristmasGear.Nucleo
         {
             tiempo += dt;
             LetrasVisibles = Mathf.Min(Texto.Length, Mathf.FloorToInt(tiempo * LlamadaRadio.LetrasPorSegundo + 0.0001f));
+        }
+    }
+    /// Vida de Dorian. Al llegar a cero termina en la celda.
+    public class Vida
+    {
+        public const int Max = 100;
+        public int Actual { get; private set; } = Max;
+        public bool Vacia => Actual <= 0;
+
+        /// Resta vida sin bajar de cero. Devuelve true solo en la llamada que la deja en cero.
+        public bool Danar(int cantidad)
+        {
+            if (Vacia || cantidad <= 0) return false;
+            Actual = Mathf.Max(0, Actual - cantidad);
+            return Vacia;
+        }
+    }
+
+    public enum ResultadoForcejeo { EnCurso, Libre, Fallo }
+
+    /// Dorian agarrado pulsa E rápido: 8 veces antes de 3 s lo sueltan, si no, va a la celda.
+    public class Forcejeo
+    {
+        public const int Pulsaciones = 8;
+        public const float Limite = 3f;
+        public int Cuenta { get; private set; }
+        public float Progreso => Mathf.Clamp01((float)Cuenta / Pulsaciones);
+        float tiempo;
+
+        public void Iniciar()
+        {
+            Cuenta = 0;
+            tiempo = 0f;
+        }
+
+        public void Pulsar()
+        {
+            if (Cuenta < Pulsaciones) Cuenta++;
+        }
+
+        public ResultadoForcejeo Actualizar(float dt)
+        {
+            if (Cuenta >= Pulsaciones) return ResultadoForcejeo.Libre;
+            tiempo += dt;
+            return tiempo >= Limite ? ResultadoForcejeo.Fallo : ResultadoForcejeo.EnCurso;
+        }
+    }
+
+    public enum FasePelea { Cubierto, Preparando, Abierto }
+
+    /// Guardia sin cartucho peleando: se cubre, prepara el golpe, golpea y queda abierto un instante.
+    public class CicloPelea
+    {
+        public const float Cubierto = 0.7f;
+        public const float Preparando = 0.4f;
+        public const float Abierto = 0.5f;
+        const float Margen = 0.0001f;
+
+        public FasePelea Fase { get; private set; }
+        public bool Bloquea => Fase != FasePelea.Abierto;
+        float tiempo;
+
+        public void Reiniciar()
+        {
+            Fase = FasePelea.Cubierto;
+            tiempo = 0f;
+        }
+
+        /// Devuelve true en el cuadro en que termina la preparación: es el momento del golpe.
+        public bool Actualizar(float dt)
+        {
+            tiempo += dt;
+            switch (Fase)
+            {
+                case FasePelea.Cubierto:
+                    if (tiempo + Margen < Cubierto) return false;
+                    Fase = FasePelea.Preparando;
+                    tiempo = 0f;
+                    return false;
+                case FasePelea.Preparando:
+                    if (tiempo + Margen < Preparando) return false;
+                    Fase = FasePelea.Abierto;
+                    tiempo = 0f;
+                    return true;
+                default:
+                    if (tiempo + Margen < Abierto) return false;
+                    Reiniciar();
+                    return false;
+            }
         }
     }
 }

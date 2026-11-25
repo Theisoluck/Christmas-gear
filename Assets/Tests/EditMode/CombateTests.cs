@@ -202,4 +202,83 @@ namespace ChristmasGear.Tests
             Assert.AreEqual("Guardia", l.Hablante);
         }
     }
+    public class SupervivenciaTests
+    {
+        [Test]
+        public void Vida_EmpiezaEn100_Y_BajaConElDano()
+        {
+            var v = new Vida();
+            Assert.AreEqual(100, v.Actual);
+            Assert.IsFalse(v.Danar(10));
+            Assert.AreEqual(90, v.Actual);
+            Assert.IsFalse(v.Vacia);
+        }
+
+        [Test]
+        public void Vida_NoBajaDeCero_YAvisaUnaVez()
+        {
+            var v = new Vida();
+            Assert.IsFalse(v.Danar(90));
+            Assert.IsTrue(v.Danar(20));
+            Assert.AreEqual(0, v.Actual);
+            Assert.IsTrue(v.Vacia);
+            Assert.IsFalse(v.Danar(20));
+        }
+
+        [Test]
+        public void Forcejeo_OchoPulsacionesAntesDe3s_Libera()
+        {
+            var f = new Forcejeo();
+            f.Iniciar();
+            for (int i = 0; i < 7; i++)
+            {
+                f.Pulsar();
+                Assert.AreEqual(ResultadoForcejeo.EnCurso, f.Actualizar(0.3f));
+            }
+            f.Pulsar();
+            Assert.AreEqual(ResultadoForcejeo.Libre, f.Actualizar(0f));
+            Assert.AreEqual(1f, f.Progreso, 1e-4f);
+        }
+
+        [Test]
+        public void Forcejeo_A3sSinCompletar_Falla()
+        {
+            var f = new Forcejeo();
+            f.Iniciar();
+            for (int i = 0; i < 7; i++) f.Pulsar();
+            Assert.AreEqual(ResultadoForcejeo.EnCurso, f.Actualizar(2.99f));
+            Assert.AreEqual(ResultadoForcejeo.Fallo, f.Actualizar(0.02f));
+        }
+
+        [Test]
+        public void CicloPelea_GolpeAlTerminarPreparando()
+        {
+            var c = new CicloPelea();
+            c.Reiniciar();
+            Assert.IsFalse(c.Actualizar(0.69f));
+            Assert.AreEqual(FasePelea.Cubierto, c.Fase);
+            Assert.IsFalse(c.Actualizar(0.02f));
+            Assert.AreEqual(FasePelea.Preparando, c.Fase);
+            Assert.IsFalse(c.Actualizar(0.38f));
+            Assert.IsTrue(c.Actualizar(0.02f));
+            Assert.AreEqual(FasePelea.Abierto, c.Fase);
+        }
+
+        [Test]
+        public void CicloPelea_SoloElHuecoNoBloquea()
+        {
+            var c = new CicloPelea();
+            c.Reiniciar();
+            Assert.IsTrue(c.Bloquea);
+            c.Actualizar(0.71f);
+            Assert.AreEqual(FasePelea.Preparando, c.Fase);
+            Assert.IsTrue(c.Bloquea);
+            c.Actualizar(0.4f);
+            Assert.AreEqual(FasePelea.Abierto, c.Fase);
+            Assert.IsFalse(c.Bloquea);
+            c.Actualizar(0.5f);
+            Assert.AreEqual(FasePelea.Cubierto, c.Fase);
+            Assert.IsTrue(c.Bloquea);
+        }
+    }
 }
