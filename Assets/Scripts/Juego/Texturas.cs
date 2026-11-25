@@ -3,13 +3,18 @@ using UnityEngine;
 
 namespace ChristmasGear.Juego
 {
-    public enum Patron { Liso, Nieve, Tela, Corteza, Madera, Roca, Metal, Hielo, Follaje }
+    public enum Patron { Liso, Nieve, Tela, Corteza, Madera, Roca, Metal, Hielo, Follaje, Chaleco, Cuero }
 
-    /// Texturas de 32x32 en escala de grises, sin suavizado, como en PS1. El color lo pone el material.
+    /// Texturas de 128x128 en escala de grises, sin suavizado. El color lo pone el material.
+    /// Los patrones del nivel conservan su dibujo de 32 px (cada punto ocupa 4x4) y los del equipo de los personajes
+    /// (tela, chaleco y cuero) usan los 128 px para costuras, tejido y desgaste.
     /// Se generan por código y siempre salen iguales. En el editor se guardan como PNG en Assets/Art/Texturas.
     public static class Texturas
     {
-        public const int Tam = 32;
+        public const int Tam = 128;
+        /// Resolución del dibujo original de los patrones del nivel.
+        const int Base = 32;
+        const int Escala = Tam / Base;
         static readonly Dictionary<Patron, Texture2D> cache = new Dictionary<Patron, Texture2D>();
 
         public static Texture2D Obtener(Patron p)
@@ -49,11 +54,66 @@ namespace ChristmasGear.Juego
             int s = (int)p * 7919;
             switch (p)
             {
+                case Patron.Tela: return Tela(x, y, s);
+                case Patron.Chaleco: return Chaleco(x, y, s);
+                case Patron.Cuero: return Cuero(x, y, s);
+                default: return ValorBase(p, x / Escala, y / Escala, s);
+            }
+        }
+
+        /// Tejido diagonal fino, costura cada 64 px, motas de desgaste y oclusión suave hacia los bordes.
+        static float Tela(int x, int y, int s)
+        {
+            float v = 0.8f + (((x + y) / 2) % 2) * 0.05f + Azar(x, y, s, Tam) * 0.05f;
+            v += (Ruido(x, y, 16, s + 3, Tam) - 0.5f) * 0.1f;
+            int cx = x % 64, cy = y % 64;
+            if (cx == 0 || cy == 0) v -= 0.16f;
+            else if ((cx == 2 || cy == 2) && (x + y) % 4 < 2) v -= 0.1f;
+            if (Ruido(x, y, 8, s + 7, Tam) > 0.78f) v += 0.08f;
+            return v * Oclusion(x, y);
+        }
+
+        /// Placas del chaleco: costura perimetral, cintas horizontales con puntadas y tela gruesa.
+        static float Chaleco(int x, int y, int s)
+        {
+            float v = 0.74f + (((x / 2) + (y / 2)) % 2) * 0.04f + Azar(x, y, s, Tam) * 0.05f;
+            int px = x % 64, py = y % 64;
+            if (px < 2 || py < 2) return 0.42f;
+            if (px == 4 || py == 4 || px == 61 || py == 61) v -= (x + y) % 3 == 0 ? 0.22f : 0.08f;
+            int banda = y % 32;
+            if (banda >= 20 && banda < 26)
+            {
+                v = 0.6f + Azar(x / 2, y, s + 1, Tam) * 0.05f;
+                if (banda == 20 || banda == 25) v -= 0.12f;
+            }
+            v += (Ruido(x, y, 32, s + 5, Tam) - 0.5f) * 0.12f;
+            return v * Oclusion(px * 2, py * 2);
+        }
+
+        /// Cuero: grano fino irregular y pliegues suaves que cruzan la pieza.
+        static float Cuero(int x, int y, int s)
+        {
+            float v = 0.7f + Azar(x, y, s, Tam) * 0.1f + (Ruido(x, y, 4, s + 2, Tam) - 0.5f) * 0.16f;
+            float pliegue = Mathf.Sin((x * 0.8f + y * 0.35f + Ruido(x, y, 32, s + 9, Tam) * 40f) * 0.25f);
+            v += pliegue > 0.92f ? -0.12f : pliegue < -0.97f ? 0.08f : 0f;
+            return v * Oclusion(x, y);
+        }
+
+        /// Oscurece un poco hacia los bordes de la pieza para dar volumen.
+        static float Oclusion(int x, int y)
+        {
+            float u = (x % Tam) / (float)(Tam - 1), w = (y % Tam) / (float)(Tam - 1);
+            float borde = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(w, 1f - w));
+            return Mathf.Lerp(0.88f, 1f, Mathf.Clamp01(borde * 6f));
+        }
+
+        static float ValorBase(Patron p, int x, int y, int s)
+        {
+            switch (p)
+            {
                 case Patron.Nieve:
                     float h = Azar(x, y, s);
                     return h > 0.94f ? 1f : h < 0.06f ? 0.86f : 0.94f + Ruido(x, y, 8, s) * 0.06f;
-                case Patron.Tela:
-                    return 0.84f + ((x + y) % 2) * 0.06f + Azar(x, y, s) * 0.08f;
                 case Patron.Corteza:
                     return 0.62f + Ruido(x * 4, y / 2, 8, s) * 0.3f + Azar(x, y, s) * 0.08f;
                 case Patron.Madera:
@@ -75,26 +135,30 @@ namespace ChristmasGear.Juego
             }
         }
 
-        static float Azar(int x, int y, int s)
+        static float Azar(int x, int y, int s) => Azar(x, y, s, Base);
+
+        static float Azar(int x, int y, int s, int periodo)
         {
             unchecked
             {
-                int h = (x & (Tam - 1)) * 374761393 + (y & (Tam - 1)) * 668265263 + s * 1442695041;
+                int h = (x & (periodo - 1)) * 374761393 + (y & (periodo - 1)) * 668265263 + s * 1442695041;
                 h = (h ^ (h >> 13)) * 1274126177;
                 h ^= h >> 16;
                 return (h & 0xFFFF) / 65535f;
             }
         }
 
-        /// Ruido suave que se repite cada Tam píxeles para que la textura empate en los bordes.
-        static float Ruido(int x, int y, int celda, int s)
+        static float Ruido(int x, int y, int celda, int s) => Ruido(x, y, celda, s, Base);
+
+        /// Ruido suave que se repite cada `periodo` píxeles para que la textura empate en los bordes.
+        static float Ruido(int x, int y, int celda, int s, int periodo)
         {
-            int n = Tam / celda;
-            int cx = ((x % Tam) + Tam) % Tam, cy = ((y % Tam) + Tam) % Tam;
+            int n = periodo / celda;
+            int cx = ((x % periodo) + periodo) % periodo, cy = ((y % periodo) + periodo) % periodo;
             int x0 = cx / celda, y0 = cy / celda;
             float fx = (cx % celda) / (float)celda, fy = (cy % celda) / (float)celda;
-            float a = Azar((x0 % n) * 97, (y0 % n) * 31, s), b = Azar(((x0 + 1) % n) * 97, (y0 % n) * 31, s);
-            float c = Azar((x0 % n) * 97, ((y0 + 1) % n) * 31, s), d = Azar(((x0 + 1) % n) * 97, ((y0 + 1) % n) * 31, s);
+            float a = Azar((x0 % n) * 97, (y0 % n) * 31, s, periodo), b = Azar(((x0 + 1) % n) * 97, (y0 % n) * 31, s, periodo);
+            float c = Azar((x0 % n) * 97, ((y0 + 1) % n) * 31, s, periodo), d = Azar(((x0 + 1) % n) * 97, ((y0 + 1) % n) * 31, s, periodo);
             return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
         }
 
@@ -106,7 +170,8 @@ namespace ChristmasGear.Juego
             if (!UnityEditor.AssetDatabase.IsValidFolder(carpeta)) UnityEditor.AssetDatabase.CreateFolder("Assets/Art", "Texturas");
             string ruta = $"{carpeta}/T_{p}.png";
             var existente = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(ruta);
-            if (existente != null) return existente;
+            // Un PNG de otra resolución (de antes del cambio a 128 px) se vuelve a generar.
+            if (existente != null && existente.width == Tam) return existente;
 
             System.IO.File.WriteAllBytes(ruta, Generar(p).EncodeToPNG());
             UnityEditor.AssetDatabase.ImportAsset(ruta);
