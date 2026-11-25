@@ -102,6 +102,64 @@ namespace ChristmasGear.Tests
         }
 
         [UnityTest]
+        public IEnumerator Guardia_TieneTodasLasArticulaciones()
+        {
+            var anim = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f).GetComponent<AnimadorPiezas>();
+            yield return null;
+            foreach (Articulacion a in System.Enum.GetValues(typeof(Articulacion)))
+                Assert.IsNotNull(anim.Hueso(a), a.ToString());
+        }
+
+        [UnityTest]
+        public IEnumerator Dorian_TieneTodasLasArticulaciones()
+        {
+            var j = FabricaPersonajes.CrearJugador(Vector3.zero);
+            j.LeerTeclado = false;
+            var anim = j.GetComponent<AnimadorPiezas>();
+            yield return null;
+            foreach (Articulacion a in System.Enum.GetValues(typeof(Articulacion)))
+                Assert.IsNotNull(anim.Hueso(a), a.ToString());
+            Assert.AreNotSame(j.Visual, anim.Hueso(Articulacion.Raiz), "La raíz de las poses no es el Visual que usa la postura");
+        }
+
+        [UnityTest]
+        public IEnumerator Reproducir_EntraConMezclaYTermina()
+        {
+            var anim = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f).GetComponent<AnimadorPiezas>();
+            yield return null;
+            anim.Reproducir(BibliotecaPoses.Directo);
+            Assert.IsTrue(anim.Reproduciendo);
+            yield return new WaitForSeconds(AnimadorPiezas.Mezcla * 0.4f);
+            Assert.Less(anim.Peso, 0.95f, "No entra de golpe");
+            yield return new WaitForSeconds(AnimadorPiezas.Mezcla);
+            Assert.Greater(anim.Peso, 0.95f);
+            yield return new WaitForSeconds(BibliotecaPoses.Directo.Duracion + AnimadorPiezas.Mezcla + 0.1f);
+            Assert.IsFalse(anim.Reproduciendo);
+            Assert.Less(anim.Peso, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator Mantener_ConservaLaPose()
+        {
+            var anim = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f).GetComponent<AnimadorPiezas>();
+            yield return null;
+            anim.Mantener(BibliotecaPoses.Tendido);
+            yield return new WaitForSeconds(1f);
+            var raiz = anim.Hueso(Articulacion.Raiz);
+            Assert.Less(Quaternion.Angle(BibliotecaPoses.Tendido.Rot[(int)Articulacion.Raiz], raiz.localRotation), 2f);
+        }
+
+        [UnityTest]
+        public IEnumerator Guardia_MideLoMismo()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            yield return null;
+            Assert.AreEqual(1.9f, g.GetComponent<CapsuleCollider>().height, 0.001f);
+            float alto = AlturaVisual(g.gameObject);
+            Assert.That(alto, Is.InRange(1.75f, 2.0f));
+        }
+
+        [UnityTest]
         public IEnumerator Camara_SigueADorianDesdeArriba()
         {
             var j = FabricaPersonajes.CrearJugador(new Vector3(3f, 0f, 4f));
