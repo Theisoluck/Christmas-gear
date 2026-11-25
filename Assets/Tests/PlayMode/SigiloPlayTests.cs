@@ -210,7 +210,9 @@ namespace ChristmasGear.Tests
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
             yield return new WaitForSeconds(1.2f);
-            Assert.IsTrue(j.Electrocutado);
+            Assert.IsTrue(j.Aturdido);
+            Assert.AreEqual(Vida.Max - ReglasCombate.DanoTaser, j.Vida.Actual);
+            Assert.IsFalse(g.TieneTaser, "El guardia gastó su único cartucho");
         }
 
         [UnityTest]
@@ -221,7 +223,7 @@ namespace ChristmasGear.Tests
             yield return new WaitUntil(() => g.TaserCargando);
             j.Colocar(new Vector3(0, 0, -12f), 0);
             yield return new WaitForSeconds(0.9f);
-            Assert.IsFalse(j.Electrocutado);
+            Assert.IsFalse(j.Aturdido);
         }
 
         [UnityTest]
@@ -241,7 +243,7 @@ namespace ChristmasGear.Tests
                 yield return null;
             }
             Assert.IsTrue(j.EscondidoEfectivo);
-            Assert.IsFalse(j.Electrocutado);
+            Assert.IsFalse(j.Aturdido);
         }
 
         [UnityTest]
@@ -254,7 +256,7 @@ namespace ChristmasGear.Tests
             g.Noquear();
             yield return new WaitForSeconds(1f);
             Assert.IsFalse(g.TaserCargando);
-            Assert.IsFalse(j.Electrocutado);
+            Assert.IsFalse(j.Aturdido);
         }
 
         [UnityTest]

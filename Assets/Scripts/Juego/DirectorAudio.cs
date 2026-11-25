@@ -33,6 +33,7 @@ namespace ChristmasGear.Juego
         public float VolumenMusica { get; private set; }
         public AudioClip ClipTaser { get; private set; }
         public AudioClip ClipDisparo { get; private set; }
+        public AudioClip ClipGolpe { get; private set; }
         public AudioClip ClipEstatica { get; private set; }
         public AudioClip ClipChasquido { get; private set; }
         public AudioClip ClipPitido { get; private set; }
@@ -62,6 +63,7 @@ namespace ChristmasGear.Juego
             suspenso = Clip("Suspenso", Sintetizador.Suspenso());
             ClipTaser = Clip("Taser", Sintetizador.Taser());
             ClipDisparo = Clip("Disparo", Sintetizador.Disparo());
+            ClipGolpe = Clip("Golpe", Sintetizador.Golpe());
             ClipEstatica = Clip("Estatica", Sintetizador.Estatica());
             ClipChasquido = Clip("Chasquido", Sintetizador.Chasquido());
             ClipPitido = Clip("Pitido", Sintetizador.Pitido(TonoBasePitido));

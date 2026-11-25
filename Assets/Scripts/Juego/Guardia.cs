@@ -206,22 +206,17 @@ namespace ChristmasGear.Juego
 
         void ActualizarTaser(float dt)
         {
-            // Desarmado por Dorian: al despertar ya no puede cargar ni disparar.
-            if (!TieneTaser)
+            var j = Jugador.Actual;
+            // Desarmado, cartucho gastado o Dorian aturdido: guarda el tiro para cuando pueda usarlo.
+            if (!TieneTaser || j == null || j.Aturdido)
             {
                 taser.Reiniciar();
                 if (chispa != null) chispa.gameObject.SetActive(false);
                 return;
             }
-            var j = Jugador.Actual;
             bool cargabaAntes = taser.Cargando;
-            ResultadoTaser r = ResultadoTaser.Nada;
-            if (j == null) taser.Reiniciar();
-            else
-            {
-                float distancia = Vector3.Distance(transform.position, j.transform.position);
-                r = taser.Actualizar(dt, Estado == EstadoGuardia.Alertado, ViendoJugador && !j.EscondidoEfectivo, distancia);
-            }
+            float distancia = Vector3.Distance(transform.position, j.transform.position);
+            ResultadoTaser r = taser.Actualizar(dt, Estado == EstadoGuardia.Alertado, ViendoJugador && !j.EscondidoEfectivo, distancia);
 
             if (chispa != null)
                 chispa.gameObject.SetActive(taser.Cargando && Mathf.FloorToInt(Time.time / 0.05f) % 2 == 0);
@@ -232,7 +227,8 @@ namespace ChristmasGear.Juego
             if (r == ResultadoTaser.Disparo)
             {
                 voz.Stop();
-                // El efecto 2D del director sigue sonando aunque Atrapar detenga el juego.
+                // Un solo cartucho: acertó, se gastó. La malla del taser sigue a la vista.
+                TieneTaser = false;
                 DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipDisparo);
                 Vector3 origen = chispa != null ? chispa.position : transform.position + Vector3.up * 1f + transform.forward * 0.4f;
                 rayo.SetPosition(0, origen);
@@ -240,7 +236,6 @@ namespace ChristmasGear.Juego
                 rayo.enabled = true;
                 tiempoRayo = DuracionRayo;
                 j.Electrocutar();
-                GestorJuego.Encerrar();
             }
         }
 

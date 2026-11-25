@@ -50,6 +50,15 @@ namespace ChristmasGear.Tests
         }
 
         [Test]
+        public void Golpe_Dura0_18s_YDecae()
+        {
+            var m = Sintetizador.Golpe();
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.18f), m.Length);
+            Assert.Less(Energia(m, 0.8f, 1f), Energia(m, 0f, 0.2f));
+            foreach (var s in m) Assert.LessOrEqual(Mathf.Abs(s), 0.9001f);
+        }
+
+        [Test]
         public void Paso_MismaSemillaMismoSonido() => CollectionAssert.AreEqual(Sintetizador.Paso(7), Sintetizador.Paso(7));
 
         [Test]

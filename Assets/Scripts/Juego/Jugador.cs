@@ -95,18 +95,58 @@ namespace ChristmasGear.Juego
         void OnEnable() => Actual = this;
         void OnDisable() { if (Actual == this) Actual = null; }
 
-        /// Le dio el taser de un guardia: el modelo tiembla aunque el juego quede detenido.
-        public bool Electrocutado { get; private set; }
+        /// Vida de Dorian. Al llegar a cero va a la celda.
+        public Vida Vida { get; } = new ChristmasGear.Nucleo.Vida();
+        /// Tiembla y no puede moverse ni actuar. Lo causa el taser; el agarre usa su propio estado.
+        public bool Aturdido { get; private set; }
+        /// Segundos que queda de parpadeo de la barra de vida tras un impacto.
+        public float TiempoDano { get; private set; }
         Transform temblando;
         Vector3 basePosTemblor;
+        float tiempoAturdimiento;
 
+        /// Impacto del taser: suelta, corta el interrogatorio, sale de la caja, aturde y quita vida.
         public void Electrocutar()
         {
-            if (Electrocutado) return;
+            if (Aturdido) return;
             Soltar();
-            Electrocutado = true;
+            if (Interrogatorio != null)
+            {
+                Interrogatorio = null;
+                GuardiaInterrogado = null;
+                DirectorAudio.Instancia.DetenerVoz();
+            }
+            if (ConCaja) QuitarseCaja();
+            Aturdir(ReglasCombate.AturdimientoTaser);
+            RecibirDano(ReglasCombate.DanoTaser);
+        }
+
+        public void Aturdir(float s)
+        {
+            if (s <= 0f) return;
+            tiempoAturdimiento = Mathf.Max(tiempoAturdimiento, s);
+            Aturdido = true;
             temblando = ConCaja ? CajaVisual : Visual;
             if (temblando != null) basePosTemblor = temblando.localPosition;
+        }
+
+        public void RecibirDano(int cantidad)
+        {
+            if (cantidad <= 0) return;
+            TiempoDano = 0.3f;
+            DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipGolpe, 0.7f);
+            if (Vida.Danar(cantidad)) GestorJuego.Encerrar();
+        }
+
+        void ActualizarAturdimiento(float dt)
+        {
+            if (tiempoAturdimiento <= 0f) return;
+            tiempoAturdimiento -= dt;
+            if (tiempoAturdimiento > 0f) return;
+            tiempoAturdimiento = 0f;
+            Aturdido = false;
+            if (temblando != null) temblando.localPosition = basePosTemblor;
+            temblando = null;
         }
 
         void LateUpdate()
@@ -117,7 +157,7 @@ namespace ChristmasGear.Juego
                 tiempoRayo -= Time.deltaTime;
                 if (tiempoRayo <= 0f) rayoTaser.enabled = false;
             }
-            if (!Electrocutado || temblando == null) return;
+            if (!Aturdido || temblando == null) return;
             float t = Time.unscaledTime * 90f;
             temblando.localPosition = basePosTemblor + new Vector3(Mathf.Sin(t) * 0.03f, 0f, Mathf.Cos(t * 1.3f) * 0.03f);
         }
@@ -126,6 +166,9 @@ namespace ChristmasGear.Juego
         {
             if (!GestorJuego.PermiteControl) return;
             float dt = Time.deltaTime;
+            if (TiempoDano > 0f) TiempoDano -= dt;
+            ActualizarAturdimiento(dt);
+            if (Aturdido) return;
             BuscarCercanos();
             ActualizarEscondite();
 
@@ -180,6 +223,7 @@ namespace ChristmasGear.Juego
 
         public void Mover(Vector2 entrada, bool correr, float dt)
         {
+            if (Aturdido) return;
             var cam = Camera.main;
             float yaw = cam != null ? cam.transform.eulerAngles.y : 0f;
             Vector3 dir = retencion.Actualizar(entrada, yaw);
@@ -315,7 +359,7 @@ namespace ChristmasGear.Juego
         /// Tecla E fuera de la radio. Pública para las pruebas.
         public void Accion()
         {
-            if (Sujeto != null) return;
+            if (Sujeto != null || Aturdido) return;
             if (!ConCaja)
             {
                 // E actúa sobre el mismo guardia que nombra el aviso. Si es un caído con taser, la primera E
@@ -367,7 +411,7 @@ namespace ChristmasGear.Juego
         /// Puñetazo, cruzado y patada. El tercero seguido derriba. Contra un guardia alertado de frente, rebota.
         public ResultadoGolpe Golpear()
         {
-            if (SinControl || Sujeto != null || ConCaja || enfriamientoGolpe > 0f) return ResultadoGolpe.Nada;
+            if (SinControl || Sujeto != null || ConCaja || Aturdido || enfriamientoGolpe > 0f) return ResultadoGolpe.Nada;
             enfriamientoGolpe = IntervaloGolpe;
             var g = GuardiaAlFrente();
             if (g == null)
@@ -401,7 +445,7 @@ namespace ChristmasGear.Juego
         /// Sujeta por la espalda a un guardia o toma un cuerpo para arrastrarlo. Dorian queda de pie.
         public bool Sujetar()
         {
-            if (Sujeto != null || ConCaja || SinControl) return false;
+            if (Sujeto != null || ConCaja || SinControl || Aturdido) return false;
             var g = GuardiaParaSujetar();
             if (g == null) return false;
             if (Postura != Postura.DePie && !CambiarPostura(Postura.DePie)) return false;
@@ -456,7 +500,7 @@ namespace ChristmasGear.Juego
         /// Dispara en línea recta hasta 6 m: el primer guardia que alcanza cae inconsciente. El arma queda inútil.
         public bool DispararTaser()
         {
-            if (Taser.Tiros == 0 || Sujeto != null || ConCaja || SinControl) return false;
+            if (Taser.Tiros == 0 || Sujeto != null || ConCaja || SinControl || Aturdido) return false;
             Taser.Disparar();
 
             Vector3 origen = transform.position + Vector3.up * 1.0f + transform.forward * 0.25f;
@@ -528,7 +572,7 @@ namespace ChristmasGear.Juego
         /// Pregunta al guardia sujetado dónde está Santa. La primera vez responde con la pista y el radar marca la meta.
         public bool Interrogar()
         {
-            if (Sujeto == null || Sujecion.ConCuerpo || Sujeto.Cerebro.Caido) return false;
+            if (Sujeto == null || Sujecion.ConCuerpo || Sujeto.Cerebro.Caido || Aturdido) return false;
             if (Interrogatorio != null && !Interrogatorio.Terminada) return false;
             GuardiaInterrogado = Sujeto;
             Interrogatorio = new LineaEscrita("Guardia", Sujeto.Interrogado ? Guardia.LineaYaDijo : Guardia.LineaSanta);
@@ -725,7 +769,7 @@ namespace ChristmasGear.Juego
 
         public bool Lanzar()
         {
-            if (BolasNieve <= 0 || Escondido || ConCaja || Sujeto != null) return false;
+            if (BolasNieve <= 0 || Escondido || ConCaja || Sujeto != null || Aturdido) return false;
             BolasNieve--;
             Vector3 frente = transform.forward;
             Vector3 inicio = transform.position + Vector3.up * 1.05f + frente * 0.45f;

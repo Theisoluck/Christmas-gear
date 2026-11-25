@@ -466,6 +466,146 @@ namespace ChristmasGear.Tests
             Assert.IsTrue(a.TieneTaser != b.TieneTaser, "Solo se quitó uno");
         }
 
+        // Taser de un cartucho, aturdimiento y vida
+
+        /// Guardia alertado mirando a Dorian. El contacto se desactiva: estas pruebas son solo del taser.
+        static Guardia CrearTirador(Vector3 pos, Vector3 objetivo)
+        {
+            var g = FabricaPersonajes.CrearGuardia(pos, 0f);
+            g.DistCaptura = 0f;
+            g.Cerebro.Agredido(objetivo);
+            Vector3 hacia = objetivo - pos;
+            hacia.y = 0f;
+            g.transform.rotation = Quaternion.LookRotation(hacia);
+            return g;
+        }
+
+        [UnityTest]
+        public IEnumerator Taser_AturdeDosSegundosYMedio_YNoTerminaLaPartida()
+        {
+            var gj = CrearGestor();
+            CrearTirador(new Vector3(0f, 0f, 3f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            yield return new WaitUntil(() => j.Aturdido);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+            Assert.AreEqual(Vida.Max - ReglasCombate.DanoTaser, j.Vida.Actual);
+            float disparo = Time.time;
+            while (Time.time - disparo < 2.3f)
+            {
+                Assert.IsTrue(j.Aturdido);
+                yield return null;
+            }
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsFalse(j.Aturdido);
+            Assert.AreEqual(Vida.Max - ReglasCombate.DanoTaser, j.Vida.Actual);
+        }
+
+        [UnityTest]
+        public IEnumerator Taser_UnSoloCartucho_NoVuelveADisparar()
+        {
+            var gj = CrearGestor();
+            var g = CrearTirador(new Vector3(0f, 0f, 3f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            yield return new WaitUntil(() => j.Aturdido);
+            Assert.IsFalse(g.TieneTaser);
+            yield return new WaitForSeconds(4f);
+            Assert.AreEqual(Vida.Max - ReglasCombate.DanoTaser, j.Vida.Actual);
+            Assert.IsFalse(g.TaserCargando);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator OtroGuardia_NoDisparaADorianAturdido()
+        {
+            var gj = CrearGestor();
+            CrearTirador(new Vector3(0f, 0f, 3f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            yield return new WaitUntil(() => j.Aturdido);
+
+            // Segundo guardia, con cartucho y en alcance: no puede cargar mientras Dorian tiembla.
+            var otro = CrearTirador(new Vector3(3f, 0f, 0f), Vector3.zero);
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(Vida.Max - ReglasCombate.DanoTaser, j.Vida.Actual);
+            Assert.IsTrue(otro.TieneTaser);
+            Assert.IsFalse(otro.TaserCargando);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator Taser_ConCaja_SaleDeLaCajaYQuedaAturdido()
+        {
+            var gj = CrearGestor();
+            CrearTirador(new Vector3(0f, 0f, 3f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            j.TieneCaja = true;
+            yield return null;
+            gj.Jugar();
+            Assert.IsTrue(j.PonerseCaja());
+            yield return new WaitUntil(() => j.Aturdido);
+            Assert.IsFalse(j.ConCaja);
+            Assert.IsTrue(j.Visual.gameObject.activeSelf);
+            Assert.IsFalse(j.CajaVisual.gameObject.activeSelf);
+            Assert.AreEqual(Vida.Max - ReglasCombate.DanoTaser, j.Vida.Actual);
+        }
+
+        [UnityTest]
+        public IEnumerator Taser_MientrasInterroga_CortaLaLineaYSueltaAlGuardia()
+        {
+            var gj = CrearGestor();
+            var interrogado = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 0.8f), 0f);
+            interrogado.DistCaptura = 0f;
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            Assert.IsTrue(j.Sujetar());
+            Assert.IsTrue(j.Interrogar());
+            CrearTirador(new Vector3(0f, 0f, 3f), Vector3.zero);
+            yield return new WaitUntil(() => j.Aturdido);
+            Assert.IsNull(j.Interrogatorio);
+            Assert.IsNull(j.Sujeto);
+            Assert.IsNull(j.GuardiaInterrogado);
+        }
+
+        [UnityTest]
+        public IEnumerator Vida_EnCero_Encierra()
+        {
+            var gj = CrearGestor();
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            j.RecibirDano(Vida.Max);
+            Assert.AreEqual(0, j.Vida.Actual);
+            Assert.IsTrue(j.Vida.Vacia);
+            Assert.AreEqual(EstadoJuego.Celda, gj.Estado);
+            Assert.Greater(j.TiempoDano, 0f);
+        }
+
+        [UnityTest]
+        public IEnumerator Aturdido_NoSeMueveNiActua()
+        {
+            // Uno detrás para poder sujetar, otro delante para poder golpear.
+            FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 0.8f), 0f);
+            FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, -1f), 180f);
+            var j = CrearJugador(Vector3.zero);
+            j.BolasNieve = Jugador.MaxBolas;
+            yield return null;
+            j.Aturdir(2.5f);
+            Vector3 antes = j.transform.position;
+            j.Mover(new Vector2(1f, 0f), true, 0.5f);
+            Assert.AreEqual(antes, j.transform.position);
+            Assert.IsFalse(j.Lanzar());
+            Assert.IsFalse(j.Sujetar());
+            Assert.AreEqual(ResultadoGolpe.Nada, j.Golpear());
+            Assert.AreEqual(Jugador.MaxBolas, j.BolasNieve);
+        }
+
         // Captura tras soltar: dejar ir a un guardia no es una derrota instantánea
 
         [UnityTest]
@@ -541,7 +681,7 @@ namespace ChristmasGear.Tests
                 Assert.IsFalse(g.TaserCargando, "Sin taser no carga");
                 yield return null;
             }
-            Assert.IsFalse(j.Electrocutado);
+            Assert.IsFalse(j.Aturdido);
         }
 
         [UnityTest]

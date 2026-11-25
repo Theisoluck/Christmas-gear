@@ -114,6 +114,25 @@ namespace ChristmasGear.Nucleo
             return Normalizar(m);
         }
 
+        /// Golpe recibido: 0.18 s de cuerpo grave y ruido apagado, con ataque breve y caída rápida.
+        public static float[] Golpe()
+        {
+            var rng = new System.Random(180);
+            int n = (int)(Frecuencia * 0.18f);
+            var m = new float[n];
+            float filtrado = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                filtrado += 0.2f * (ruido - filtrado);
+                float grave = Mathf.Sin(DosPi * (95f - 35f * t / 0.18f) * t);
+                float env = Mathf.Min(1f, t / 0.004f) * Mathf.Exp(-t / 0.045f);
+                m[i] = (grave * 0.75f + filtrado * 0.5f) * env;
+            }
+            return Normalizar(m);
+        }
+
         /// Chasquido al colgar: 0.08 s, golpe seco con caída muy rápida.
         public static float[] Chasquido()
         {

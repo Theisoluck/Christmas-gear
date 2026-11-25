@@ -150,6 +150,13 @@ namespace ChristmasGear.Juego
                 bool avisoCaja = j.TieneCaja && !j.ConCaja;
                 string taser = j.Taser.Tiros > 0 ? "TASER 1  (V)" : j.Taser.Inutilizada ? "TASER INUTILIZADO" : null;
                 float alto = 36 + (avisoCaja ? 16 : 0) + (taser != null ? 16 : 0);
+                float vidaY = Alto - 34 - alto;
+                bool parpadea = j.TiempoDano > 0f && Mathf.FloorToInt(Time.unscaledTime * 12f) % 2 == 0;
+                Etiqueta(new Rect(16, vidaY, 60, 12), "VIDA", monoPequeno, parpadea ? new Color(1f, 0.45f, 0.4f) : Color.white);
+                Caja(new Rect(58, vidaY + 2, 80, 8), new Color(0f, 0f, 0f, 0.8f));
+                float anchoVida = 80f * Mathf.Clamp01((float)j.Vida.Actual / Vida.Max);
+                if (anchoVida > 0f)
+                    Caja(new Rect(58, vidaY + 2, anchoVida, 8), parpadea ? new Color(1f, 0.35f, 0.3f) : new Color(0.35f, 0.85f, 0.55f));
                 Caja(new Rect(10, Alto - 10 - alto, 130, alto), new Color(0f, 0f, 0f, 0.5f));
                 Etiqueta(new Rect(16, Alto - 8 - alto, 120, 16), postura.ToUpperInvariant(), mono, Color.white);
                 Etiqueta(new Rect(16, Alto - alto + 8, 120, 16), $"NIEVE {j.BolasNieve}/{Jugador.MaxBolas}", mono, new Color(0.8f, 0.9f, 1f));
