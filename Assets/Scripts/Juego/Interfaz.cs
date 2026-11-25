@@ -156,31 +156,111 @@ namespace ChristmasGear.Juego
             }
         }
 
+        // ---------- radio ----------
+
+        static readonly float[] FrecuenciasNivel = { 118.2f, 121.45f, 124.85f, 127.3f, 130.05f };
+        static readonly Color VerdeRadio = new Color(0.5f, 1f, 0.6f);
+        readonly Intermitente parpadeoDorian = new Intermitente(11, 2f, 5f, 0.12f);
+        readonly Intermitente parpadeoSebastian = new Intermitente(23, 2f, 5f, 0.12f);
+        readonly Intermitente interferencia = new Intermitente(37, 3f, 6f, 0.1f);
+        Texture2D estatica;
+        float siguienteEstatica;
+        readonly System.Random azar = new System.Random(5);
+
         void DibujarRadio(GestorJuego gestor, float anchoVirtual)
         {
             var llamada = gestor.Llamada;
             if (llamada == null || llamada.Fase == FaseLlamada.Terminada) return;
-            string hablante = llamada.Hablante;
-            string contenido = llamada.TextoVisible;
-            bool esDorian = hablante == "Dorian";
+            // El juego está detenido durante la radio: todo se anima en tiempo real.
+            float t = Time.unscaledTime;
+            bool sintonizando = llamada.Fase == FaseLlamada.Sintonizando;
 
             Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0.05f, 0.03f, 0.75f));
             float x0 = anchoVirtual * 0.5f - 230;
-            DibujarRetrato(new Rect(x0, 60, 110, 130), "Dorian", esDorian, new Color(0.22f, 0.45f, 0.25f));
-            DibujarRetrato(new Rect(x0 + 350, 60, 110, 130), "Contacto", !esDorian, new Color(0.25f, 0.3f, 0.45f));
-            Etiqueta(new Rect(0, 110, anchoVirtual, 20), "RADIO", centro, new Color(0.5f, 1f, 0.6f));
+            float cx = anchoVirtual * 0.5f;
 
+            bool hablaDorian = llamada.Hablante == "Dorian";
+            bool hablaSebastian = llamada.Hablante == "Sebastian";
+            bool ruido = interferencia.Activo(t);
+            DibujarRetrato(new Rect(x0, 50, 110, 130), PersonajeRadio.Dorian, "Dorian", hablaDorian, sintonizando,
+                AnimacionRadio.Boca(llamada.Escribiendo && hablaDorian, t), parpadeoDorian.Activo(t), ruido);
+            DibujarRetrato(new Rect(x0 + 350, 50, 110, 130), PersonajeRadio.Sebastian, "Sebastian", hablaSebastian, sintonizando,
+                AnimacionRadio.Boca(llamada.Escribiendo && hablaSebastian, t), parpadeoSebastian.Activo(t), ruido);
+
+            // Frecuencia, estación y dial en el centro.
+            Etiqueta(new Rect(cx - 110, 52, 220, 16), "RADIO", centro, VerdeRadio);
+            Etiqueta(new Rect(cx - 110, 70, 220, 36), LlamadaRadio.Formato(llamada.FrecuenciaDial), grande, VerdeRadio);
+            Etiqueta(new Rect(cx - 110, 108, 220, 16), sintonizando ? "SINTONIZANDO..." : llamada.Estacion, centro, Color.white);
+            DibujarDial(new Rect(cx - 100, 140, 200, 30), llamada.FrecuenciaDial);
+
+            // Cuadro de texto.
             Caja(new Rect(x0, 215, 460, 90), new Color(0f, 0f, 0f, 0.8f));
-            Etiqueta(new Rect(x0 + 10, 220, 440, 16), hablante, texto, new Color(0.5f, 1f, 0.6f));
-            Etiqueta(new Rect(x0 + 10, 238, 440, 60), contenido, texto, Color.white);
+            if (!sintonizando)
+            {
+                Etiqueta(new Rect(x0 + 10, 220, 440, 16), llamada.Hablante.ToUpperInvariant(), texto, VerdeRadio);
+                Etiqueta(new Rect(x0 + 10, 238, 440, 64), llamada.TextoVisible, texto, Color.white);
+            }
             Etiqueta(new Rect(x0, 308, 460, 16), "Espacio: continuar", centro, new Color(0.6f, 0.6f, 0.6f));
         }
 
-        void DibujarRetrato(Rect r, string nombre, bool hablando, Color c)
+        void DibujarDial(Rect r, float frecuencia)
+        {
+            float y = r.y + 12;
+            Caja(new Rect(r.x, y, r.width, 3), new Color(0.3f, 0.5f, 0.35f, 0.9f));
+            foreach (float f in FrecuenciasNivel)
+                Caja(new Rect(r.x + r.width * LlamadaRadio.PosicionDial(f) - 1, y - 4, 2, 11), new Color(0.4f, 0.7f, 0.45f, 0.9f));
+            Caja(new Rect(r.x + r.width * LlamadaRadio.PosicionDial(frecuencia) - 2, y - 8, 4, 19), VerdeRadio);
+            Etiqueta(new Rect(r.x - 30, y - 7, 28, 16), "118", texto, new Color(0.6f, 0.8f, 0.65f));
+            Etiqueta(new Rect(r.xMax + 4, y - 7, 28, 16), "131", texto, new Color(0.6f, 0.8f, 0.65f));
+        }
+
+        void DibujarRetrato(Rect r, PersonajeRadio p, string nombre, bool hablando, bool sintonizando, int boca, bool parpadeo, bool ruido)
         {
             Caja(r, hablando ? new Color(0.5f, 1f, 0.6f, 0.9f) : new Color(0.3f, 0.3f, 0.3f, 0.8f));
-            Caja(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), c * (hablando ? 1f : 0.5f));
+            var dentro = new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6);
+            var antes = GUI.color;
+            if (sintonizando)
+            {
+                GUI.DrawTexture(dentro, Estatica(), ScaleMode.StretchToFill);
+            }
+            else
+            {
+                // Quien no habla queda más oscuro. La interferencia desplaza el retrato y lo aclara un instante.
+                GUI.color = hablando ? Color.white : new Color(0.5f, 0.5f, 0.5f, 1f);
+                var cuadro = ruido ? new Rect(dentro.x + 3, dentro.y, dentro.width - 3, dentro.height) : dentro;
+                GUI.DrawTexture(cuadro, Retratos.Obtener(p, boca, parpadeo), ScaleMode.StretchToFill);
+                GUI.color = antes;
+                if (ruido) Caja(dentro, new Color(1f, 1f, 1f, 0.15f));
+            }
+            for (float y = dentro.y; y < dentro.yMax; y += 4f)
+                Caja(new Rect(dentro.x, y, dentro.width, 1f), new Color(0f, 0f, 0f, 0.18f));
+            GUI.color = antes;
             Etiqueta(new Rect(r.x, r.yMax + 2, r.width, 16), nombre, centro, Color.white);
+        }
+
+        /// Estática de 32x32 en grises que cambia cada 0.05 s.
+        Texture2D Estatica()
+        {
+            if (estatica == null)
+                estatica = new Texture2D(Retratos.Tam, Retratos.Tam, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "EstaticaRadio" };
+            if (Time.unscaledTime >= siguienteEstatica)
+            {
+                siguienteEstatica = Time.unscaledTime + 0.05f;
+                var px = new Color32[Retratos.Tam * Retratos.Tam];
+                for (int i = 0; i < px.Length; i++)
+                {
+                    byte v = (byte)azar.Next(20, 200);
+                    px[i] = new Color32(v, v, v, 255);
+                }
+                estatica.SetPixels32(px);
+                estatica.Apply(false, false);
+            }
+            return estatica;
+        }
+
+        void OnDestroy()
+        {
+            if (estatica != null) Destroy(estatica);
         }
     }
 }
