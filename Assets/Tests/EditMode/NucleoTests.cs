@@ -228,6 +228,47 @@ namespace ChristmasGear.Tests
             c.VerCompaneroCaido(P);
             Assert.AreEqual(EstadoGuardia.Alertado, c.Estado);
         }
+
+        [Test]
+        public void Muerto_NoDespiertaNiReacciona()
+        {
+            var c = new CerebroGuardia();
+            Assert.IsTrue(c.Matar());
+            for (int i = 0; i < 120; i++) c.Actualizar(1f, true);
+            c.OirRuido(P);
+            c.AlertaGlobal(P);
+            c.FinAlerta();
+            c.VerCompaneroCaido(P);
+            c.Percibir(true, 1f, P);
+            c.Agredido(P);
+            Assert.IsFalse(c.Noquear());
+            Assert.IsFalse(c.Matar());
+            Assert.AreEqual(EstadoGuardia.Muerto, c.Estado);
+            Assert.IsTrue(c.Caido);
+        }
+
+        [Test]
+        public void Agredido_PasaAAlertado()
+        {
+            var c = new CerebroGuardia();
+            c.Agredido(P);
+            Assert.AreEqual(EstadoGuardia.Alertado, c.Estado);
+            Assert.AreEqual(P, c.PuntoInteres);
+        }
+
+        [Test]
+        public void PuedeSerSujetado_FalsoSiCaidoOAlertado()
+        {
+            var c = new CerebroGuardia();
+            Assert.IsTrue(c.PuedeSerSujetado);
+            c.Agredido(P);
+            Assert.IsFalse(c.PuedeSerSujetado);
+            c.FinAlerta();
+            Assert.IsTrue(c.PuedeSerSujetado);
+            c.Noquear();
+            Assert.IsTrue(c.Caido);
+            Assert.IsFalse(c.PuedeSerSujetado);
+        }
     }
 
     public class SistemaAlertaTests

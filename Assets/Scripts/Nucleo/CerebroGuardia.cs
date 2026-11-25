@@ -13,7 +13,10 @@ namespace ChristmasGear.Nucleo
 
         public EstadoGuardia Estado { get; private set; } = EstadoGuardia.Patrullando;
         public Vector3 PuntoInteres { get; private set; }
-        public bool PuedeSerNoqueado => Estado != EstadoGuardia.Alertado && Estado != EstadoGuardia.Inconsciente;
+        public bool PuedeSerNoqueado => Estado != EstadoGuardia.Alertado && !Caido;
+        /// Inconsciente o muerto: en el suelo.
+        public bool Caido => Estado == EstadoGuardia.Inconsciente || Estado == EstadoGuardia.Muerto;
+        public bool PuedeSerSujetado => Estado != EstadoGuardia.Alertado && !Caido;
 
         float temporizador;
         bool llegoAlPunto;
@@ -27,7 +30,7 @@ namespace ChristmasGear.Nucleo
 
         public void Percibir(bool viendo, float sospecha, Vector3 posJugador)
         {
-            if (Estado == EstadoGuardia.Inconsciente) return;
+            if (Caido) return;
 
             if (Estado == EstadoGuardia.Alertado)
             {
@@ -74,14 +77,14 @@ namespace ChristmasGear.Nucleo
 
         public void VerCompaneroCaido(Vector3 posicion)
         {
-            if (Estado == EstadoGuardia.Inconsciente || Estado == EstadoGuardia.Alertado) return;
+            if (Caido || Estado == EstadoGuardia.Alertado) return;
             PuntoInteres = posicion;
             Cambiar(EstadoGuardia.Alertado);
         }
 
         public void AlertaGlobal(Vector3 ultimaPosicion)
         {
-            if (Estado == EstadoGuardia.Inconsciente || Estado == EstadoGuardia.Alertado) return;
+            if (Caido || Estado == EstadoGuardia.Alertado) return;
             PuntoInteres = ultimaPosicion;
             Cambiar(EstadoGuardia.Buscando);
         }
@@ -97,6 +100,23 @@ namespace ChristmasGear.Nucleo
             if (!PuedeSerNoqueado) return false;
             Cambiar(EstadoGuardia.Inconsciente);
             return true;
+        }
+
+        /// Muerte definitiva: ningún método saca al guardia de este estado.
+        public bool Matar()
+        {
+            if (Estado == EstadoGuardia.Muerto) return false;
+            Cambiar(EstadoGuardia.Muerto);
+            return true;
+        }
+
+        /// Recibió un golpe: se alerta contra quien lo atacó.
+        public void Agredido(Vector3 pos)
+        {
+            if (Caido) return;
+            PuntoInteres = pos;
+            if (Estado == EstadoGuardia.Alertado) temporizador = 0f;
+            else Cambiar(EstadoGuardia.Alertado);
         }
 
         public void Actualizar(float dt, bool llegoADestino)
