@@ -59,6 +59,8 @@ namespace ChristmasGear.Nucleo
         }
     }
 
+    public enum ResultadoGolpe { Nada, Aturdio, Derribo, Bloqueado }
+
     public enum FinSujecion { Ninguno, Inconsciente, Escapo, Soltado, Muerto }
 
     /// Dorian sujeta a un guardia por detrás (o arrastra un cuerpo). Mantener E estrangula,

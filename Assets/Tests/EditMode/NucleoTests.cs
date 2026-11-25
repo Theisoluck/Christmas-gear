@@ -222,11 +222,23 @@ namespace ChristmasGear.Tests
         }
 
         [Test]
-        public void VerCompaneroCaido_Alerta()
+        public void VerCompaneroCaido_Investiga()
         {
             var c = new CerebroGuardia();
             c.VerCompaneroCaido(P);
-            Assert.AreEqual(EstadoGuardia.Alertado, c.Estado);
+            Assert.AreEqual(EstadoGuardia.Investigando, c.Estado);
+            Assert.AreEqual(P, c.PuntoInteres);
+        }
+
+        [Test]
+        public void Derribar_DesdeAlertado_QuedaInconsciente()
+        {
+            var c = new CerebroGuardia();
+            c.Agredido(P);
+            Assert.IsFalse(c.Noquear(), "El noqueo sigiloso no sirve contra un alertado");
+            Assert.IsTrue(c.Derribar());
+            Assert.AreEqual(EstadoGuardia.Inconsciente, c.Estado);
+            Assert.IsFalse(c.Derribar());
         }
 
         [Test]

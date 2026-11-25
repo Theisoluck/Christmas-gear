@@ -12,7 +12,11 @@ namespace ChristmasGear.Juego
         const float VelCaminar = 2.4f, VelCorrer = 4.8f, VelAgachado = 1.3f, VelArrastrado = 0.7f;
         const float AlturaPie = 1.35f, AlturaAgachado = 0.85f, AlturaArrastrado = 0.4f;
         const float IntervaloRuido = 0.35f;
-        const float DistanciaGolpe = 1.4f, AnguloGolpe = 70f;
+        /// Sujetar usa las reglas del antiguo noqueo: por la espalda, a 1.4 m y dentro de 70 grados.
+        const float AlcanceSujetar = 1.4f, AnguloSujetar = 70f;
+        /// Tiempo mínimo entre golpes, para que el combo se vea y no se resuelva en un cuadro.
+        const float IntervaloGolpe = 0.25f;
+        const float DistanciaSujeto = 0.5f, DistanciaCuerpo = 0.6f;
 
         public static Jugador Actual { get; private set; }
 
@@ -37,6 +41,13 @@ namespace ChristmasGear.Juego
         public bool Corriendo { get; private set; }
         public bool Moviendose { get; private set; }
         public string AccionDisponible { get; private set; } = "";
+        /// Guardia (o cuerpo) que Dorian sujeta.
+        public Guardia Sujeto { get; private set; }
+        public Sujecion Sujecion { get; } = new Sujecion();
+        /// Retrocede tras un bloqueo o se tambalea cuando un guardia se le escapa.
+        public bool SinControl => sinControl > 0f;
+        /// Sin teclado (pruebas): si E está mantenida para estrangular.
+        public bool EntradaEstrangular { get; set; }
         /// Punto que los guardias intentan ver: la parte alta de Dorian según su postura.
         public Vector3 Centro => transform.position + Vector3.up * (controlador.height * 0.85f);
 
@@ -53,10 +64,18 @@ namespace ChristmasGear.Juego
         readonly Collider[] buffer = new Collider[16];
         MaterialPropertyBlock bloque;
         const float FactorOscuro = 0.55f;
+        readonly Combo combo = new Combo();
+        AnimadorPiezas animador;
+        float sinControl;
+        Vector3 empuje;
+        float enfriamientoGolpe;
+        float cicloEstrangular;
+        bool estrangulabaAntes;
 
         void Awake()
         {
             controlador = GetComponent<CharacterController>();
+            animador = GetComponent<AnimadorPiezas>();
             AplicarAltura(AlturaPie);
         }
 
@@ -71,6 +90,7 @@ namespace ChristmasGear.Juego
         public void Electrocutar()
         {
             if (Electrocutado) return;
+            Soltar();
             Electrocutado = true;
             temblando = ConCaja ? CajaVisual : Visual;
             if (temblando != null) basePosTemblor = temblando.localPosition;
@@ -78,6 +98,7 @@ namespace ChristmasGear.Juego
 
         void LateUpdate()
         {
+            ColocarSujeto();
             if (!Electrocutado || temblando == null) return;
             float t = Time.unscaledTime * 90f;
             temblando.localPosition = basePosTemblor + new Vector3(Mathf.Sin(t) * 0.03f, 0f, Mathf.Cos(t * 1.3f) * 0.03f);
@@ -90,8 +111,27 @@ namespace ChristmasGear.Juego
             BuscarCercanos();
             ActualizarEscondite();
 
-            if (!LeerTeclado) return;
+            combo.Actualizar(dt);
+            if (enfriamientoGolpe > 0f) enfriamientoGolpe -= dt;
+            if (sinControl > 0f)
+            {
+                sinControl -= dt;
+                controlador.Move((empuje + Vector3.down) * dt);
+            }
+            ActualizarSujecion(dt);
 
+            if (!LeerTeclado || SinControl) return;
+
+            if (Sujeto != null)
+            {
+                if (Controles.Presionado(Controles.Cobertura)) Soltar();
+                else if (Controles.Presionado(Controles.Golpe)) Matar();
+                Mover(Controles.Direccion(), false, dt);
+                return;
+            }
+
+            if (!ConCaja && Controles.Presionado(Controles.Golpe))
+                Golpear();
             if (Controles.Presionado(Controles.Caja))
             {
                 if (ConCaja) QuitarseCaja();
@@ -129,7 +169,7 @@ namespace ChristmasGear.Juego
             }
 
             Moviendose = dir.sqrMagnitude > 0.0001f;
-            Corriendo = Moviendose && correr && Postura == Postura.DePie && !EnCobertura && !ConCaja;
+            Corriendo = Moviendose && correr && Postura == Postura.DePie && !EnCobertura && !ConCaja && Sujeto == null;
 
             float vel = Postura switch
             {
@@ -138,6 +178,7 @@ namespace ChristmasGear.Juego
                 _ => Corriendo ? VelCorrer : VelCaminar
             };
             if (EnCobertura) vel = VelAgachado;
+            if (Sujeto != null) vel = ReglasCombate.VelArrastre;
 
             if (controlador.isGrounded) velocidadVertical = -1f;
             else velocidadVertical -= 20f * dt;
@@ -147,10 +188,16 @@ namespace ChristmasGear.Juego
             if (EnCobertura)
                 transform.rotation = Quaternion.LookRotation(normalCobertura);
             else if (Moviendose)
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 15f * dt);
+            {
+                // Un cuerpo se arrastra caminando de espaldas. A un guardia vivo se lo empuja por delante.
+                Vector3 mirar = Sujeto != null && Sujecion.ConCuerpo ? -dir : dir;
+                float giro = Sujeto != null ? 4f : 15f;
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(mirar), giro * dt);
+            }
 
             tiempoRuido -= dt;
-            if (Moviendose && tiempoRuido <= 0f)
+            // Arrastrar y sujetar son silenciosos.
+            if (Moviendose && tiempoRuido <= 0f && Sujeto == null)
             {
                 BusRuido.Emitir(transform.position, Ruido.Radio(Postura, Corriendo, true));
                 tiempoRuido = IntervaloRuido;
@@ -173,6 +220,7 @@ namespace ChristmasGear.Juego
         public bool CambiarPostura(Postura nueva)
         {
             if (nueva == Postura) return true;
+            if (Sujeto != null) return false;
             float altura = AlturaDe(nueva);
             if (altura > controlador.height && !CabeDePie(altura)) return false;
             if (nueva == Postura.Arrastrado) EnCobertura = false;
@@ -229,7 +277,14 @@ namespace ChristmasGear.Juego
                 if (montonCerca == null) montonCerca = buffer[i].GetComponentInParent<MontonRegalos>();
             }
 
-            if (!ConCaja && GuardiaGolpeable() != null) AccionDisponible = "E: Golpear";
+            Guardia sujetable;
+            if (Sujeto != null)
+                AccionDisponible = Sujecion.ConCuerpo
+                    ? "Moverse: Arrastrar   Q: Soltar"
+                    : "E (mantener): Estrangular   H: Interrogar   X: Matar   Q: Soltar";
+            else if (!ConCaja && (sujetable = GuardiaParaSujetar()) != null)
+                AccionDisponible = sujetable.Cerebro.Caido ? "E: Arrastrar cuerpo" : "E: Sujetar";
+            else if (!ConCaja && GuardiaAlFrente() != null) AccionDisponible = "X: Golpear";
             else if (monticuloCerca != null && BolasNieve < MaxBolas) AccionDisponible = "E: Recoger nieve";
             else if (montonCerca != null && !TieneCaja) AccionDisponible = "E: Tomar caja de regalo";
             else AccionDisponible = "";
@@ -237,26 +292,192 @@ namespace ChristmasGear.Juego
 
         void Accion()
         {
-            if (!ConCaja && IntentarGolpe()) return;
+            if (Sujeto != null) return;
+            if (!ConCaja && Sujetar()) return;
             if (monticuloCerca != null && BolasNieve < MaxBolas) { BolasNieve = MaxBolas; return; }
             TomarCaja();
         }
 
-        Guardia GuardiaGolpeable()
+        /// El guardia más cercano que se puede sujetar: un cuerpo al alcance o un guardia de espaldas que no esté alertado.
+        Guardia GuardiaParaSujetar()
         {
+            Guardia mejor = null;
+            float mejorDist = float.MaxValue;
             foreach (var g in Guardia.Todos)
-                if (g.Cerebro.PuedeSerNoqueado && Vision.DesdeAtras(g.transform.position, g.transform.forward, transform.position, DistanciaGolpe, AnguloGolpe))
-                    return g;
-            return null;
+            {
+                if (g.Sujetado) continue;
+                float d = Vector3.Distance(g.transform.position, transform.position);
+                bool vale = g.Cerebro.Caido
+                    ? d <= AlcanceSujetar
+                    : g.Cerebro.PuedeSerSujetado && Vision.DesdeAtras(g.transform.position, g.transform.forward, transform.position, AlcanceSujetar, AnguloSujetar);
+                if (vale && d < mejorDist) { mejor = g; mejorDist = d; }
+            }
+            return mejor;
         }
 
-        public bool IntentarGolpe()
+        /// El guardia en pie más cercano delante de Dorian, al alcance de un golpe.
+        Guardia GuardiaAlFrente()
         {
-            var g = GuardiaGolpeable();
+            Guardia mejor = null;
+            float mejorDist = float.MaxValue;
+            foreach (var g in Guardia.Todos)
+            {
+                if (g.Cerebro.Caido || g.Sujetado) continue;
+                Vector3 hacia = g.transform.position - transform.position;
+                hacia.y = 0f;
+                float d = hacia.magnitude;
+                if (d > ReglasCombate.AlcanceGolpe || d >= mejorDist) continue;
+                if (d > 0.01f && Vector3.Angle(transform.forward, hacia) > ReglasCombate.AnguloGolpe) continue;
+                mejor = g;
+                mejorDist = d;
+            }
+            return mejor;
+        }
+
+        /// Puñetazo, cruzado y patada. El tercero seguido derriba. Contra un guardia alertado de frente, rebota.
+        public ResultadoGolpe Golpear()
+        {
+            if (SinControl || Sujeto != null || ConCaja || enfriamientoGolpe > 0f) return ResultadoGolpe.Nada;
+            enfriamientoGolpe = IntervaloGolpe;
+            var g = GuardiaAlFrente();
+            if (g == null)
+            {
+                if (animador != null) animador.Reproducir(BibliotecaPoses.Directo);
+                return ResultadoGolpe.Nada;
+            }
+
+            Vector3 hacia = g.transform.position - transform.position;
+            hacia.y = 0f;
+            if (hacia.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(hacia);
+
+            int numero = combo.Registrar();
+            var r = g.RecibirGolpe(transform.position, numero);
+            if (r == ResultadoGolpe.Bloqueado)
+            {
+                combo.Reiniciar();
+                sinControl = ReglasCombate.Retroceso;
+                empuje = -transform.forward * 1.5f;
+                if (animador != null) animador.Reproducir(BibliotecaPoses.Tambaleo);
+            }
+            else if (animador != null)
+            {
+                animador.Reproducir(numero == 1 ? BibliotecaPoses.Directo : numero == 2 ? BibliotecaPoses.Cruzado : BibliotecaPoses.Patada);
+            }
+            if (r == ResultadoGolpe.Derribo) combo.Reiniciar();
+            BusRuido.Emitir(transform.position, numero >= 3 ? ReglasCombate.RuidoPatada : ReglasCombate.RuidoGolpe);
+            return r;
+        }
+
+        /// Sujeta por la espalda a un guardia o toma un cuerpo para arrastrarlo. Dorian queda de pie.
+        public bool Sujetar()
+        {
+            if (Sujeto != null || ConCaja || SinControl) return false;
+            var g = GuardiaParaSujetar();
             if (g == null) return false;
-            g.Noquear();
-            BusRuido.Emitir(transform.position, 1.5f);
+            if (Postura != Postura.DePie && !CambiarPostura(Postura.DePie)) return false;
+            bool cuerpo = g.Cerebro.Caido;
+            bool e = LeerTeclado ? Controles.Mantenido(Controles.Accion) : EntradaEstrangular;
+            if (!Sujecion.Iniciar(cuerpo, e)) return false;
+
+            EnCobertura = false;
+            combo.Reiniciar();
+            Sujeto = g;
+            estrangulabaAntes = false;
+            var col = g.GetComponent<Collider>();
+            if (col != null) Physics.IgnoreCollision(controlador, col, true);
+
+            Vector3 hacia = g.transform.position - transform.position;
+            hacia.y = 0f;
+            if (cuerpo && hacia.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(hacia);
+            else if (!cuerpo) transform.rotation = Quaternion.Euler(0f, g.transform.eulerAngles.y, 0f);
+
+            g.SerSujetado();
+            if (animador != null)
+            {
+                if (cuerpo) animador.Mantener(BibliotecaPoses.ArrastrarDorian);
+                else animador.Reproducir(BibliotecaPoses.SujetarDorian, true);
+            }
+            ColocarSujeto();
             return true;
+        }
+
+        /// Mata al guardia que sujeta. Silencioso, pero si otro encuentra el cuerpo salta la alerta general.
+        public bool Matar()
+        {
+            if (Sujeto == null || Sujecion.ConCuerpo) return false;
+            Terminar(Sujecion.Matar());
+            return true;
+        }
+
+        public void Soltar()
+        {
+            if (Sujeto == null) return;
+            Terminar(Sujecion.Soltar());
+        }
+
+        void ActualizarSujecion(float dt)
+        {
+            if (Sujeto == null) return;
+            if (!Sujeto) { Sujeto = null; Sujecion.Soltar(); return; }
+            // El cuerpo despertó mientras lo arrastraba.
+            if (Sujecion.ConCuerpo && !Sujeto.Cerebro.Caido) { Soltar(); return; }
+
+            bool e = LeerTeclado ? Controles.Mantenido(Controles.Accion) : EntradaEstrangular;
+            var fin = Sujecion.Actualizar(dt, e, false);
+            AnimarEstrangulamiento(dt);
+            if (fin != FinSujecion.Ninguno) Terminar(fin);
+        }
+
+        void AnimarEstrangulamiento(float dt)
+        {
+            if (animador == null || Sujecion.ConCuerpo) return;
+            var guardia = Sujeto.Animador;
+            if (Sujecion.Estrangulando)
+            {
+                cicloEstrangular -= dt;
+                if (!estrangulabaAntes || cicloEstrangular <= 0f)
+                {
+                    animador.Reproducir(BibliotecaPoses.Estrangular, true);
+                    if (guardia != null) guardia.Reproducir(BibliotecaPoses.EstrangularGuardia, true);
+                    cicloEstrangular = BibliotecaPoses.Estrangular.Duracion;
+                }
+            }
+            else if (estrangulabaAntes)
+            {
+                animador.Mantener(BibliotecaPoses.SujetarDorian.Evaluar(BibliotecaPoses.SujetarDorian.Duracion));
+                if (guardia != null) guardia.Mantener(BibliotecaPoses.SujetarGuardia.Evaluar(BibliotecaPoses.SujetarGuardia.Duracion));
+            }
+            estrangulabaAntes = Sujecion.Estrangulando;
+        }
+
+        void Terminar(FinSujecion fin)
+        {
+            var g = Sujeto;
+            Sujeto = null;
+            estrangulabaAntes = false;
+            if (animador != null) animador.Liberar();
+            if (g == null) return;
+            var col = g.GetComponent<Collider>();
+            if (col != null) Physics.IgnoreCollision(controlador, col, false);
+            g.Liberar(fin);
+            if (fin == FinSujecion.Escapo)
+            {
+                // El guardia se suelta de un empujón.
+                sinControl = ReglasCombate.TambaleoEscape;
+                empuje = -transform.forward * 1f;
+                if (animador != null) animador.Reproducir(BibliotecaPoses.Tambaleo);
+            }
+        }
+
+        /// El guardia sujeto va pegado delante de Dorian. Un cuerpo queda tendido con los pies hacia él.
+        void ColocarSujeto()
+        {
+            if (Sujeto == null) return;
+            if (!Sujeto) { Sujeto = null; Sujecion.Soltar(); return; }
+            bool cuerpo = Sujecion.ConCuerpo;
+            Vector3 p = transform.position + transform.forward * (cuerpo ? DistanciaCuerpo : DistanciaSujeto);
+            float yaw = transform.eulerAngles.y + (cuerpo ? 180f : 0f);
+            Sujeto.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
         }
 
         /// Sin tecla: dentro de un arbusto Dorian se camufla y al salir deja de estarlo.
@@ -313,7 +534,7 @@ namespace ChristmasGear.Juego
         /// Se pone la caja encima: pasa a agachado y su modelo queda oculto bajo la caja.
         public bool PonerseCaja()
         {
-            if (!TieneCaja || ConCaja) return false;
+            if (!TieneCaja || ConCaja || Sujeto != null) return false;
             if (Postura != Postura.Agachado && !CambiarPostura(Postura.Agachado)) return false;
             vistoConCaja = Guardia.AlgunoVeAlJugador();
             EnCobertura = false;
@@ -364,9 +585,9 @@ namespace ChristmasGear.Juego
             ActualizarEscondite();
         }
 
-        void Lanzar()
+        public bool Lanzar()
         {
-            if (BolasNieve <= 0 || Escondido || ConCaja) return;
+            if (BolasNieve <= 0 || Escondido || ConCaja || Sujeto != null) return false;
             BolasNieve--;
             Vector3 frente = transform.forward;
             Vector3 inicio = transform.position + Vector3.up * 1.05f + frente * 0.45f;
@@ -374,6 +595,7 @@ namespace ChristmasGear.Juego
             Physics.IgnoreCollision(bola.GetComponent<Collider>(), controlador);
             bola.Origen = transform.position;
             bola.GetComponent<Rigidbody>().linearVelocity = frente * 9f + Vector3.up * 3.5f;
+            return true;
         }
     }
 }

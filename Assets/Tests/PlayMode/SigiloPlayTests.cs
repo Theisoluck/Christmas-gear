@@ -83,22 +83,24 @@ namespace ChristmasGear.Tests
         }
 
         [UnityTest]
-        public IEnumerator GolpePorLaEspalda_DejaInconscienteAlGuardia()
+        public IEnumerator SujetarPorLaEspaldaYEstrangular_DejaInconscienteAlGuardia()
         {
             var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
             var j = CrearJugador(new Vector3(0, 0, -1f));
             yield return null;
-            Assert.IsTrue(j.IntentarGolpe());
+            Assert.IsTrue(j.Sujetar());
+            j.EntradaEstrangular = true;
+            yield return new WaitForSeconds(Sujecion.TiempoEstrangular + 0.2f);
             Assert.AreEqual(EstadoGuardia.Inconsciente, g.Estado);
         }
 
         [UnityTest]
-        public IEnumerator GolpeDeFrente_NoFunciona()
+        public IEnumerator SujetarDeFrente_NoFunciona()
         {
             var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 180f);
             var j = CrearJugador(new Vector3(0, 0, -1f));
             yield return null;
-            Assert.IsFalse(j.IntentarGolpe());
+            Assert.IsFalse(j.Sujetar());
             Assert.AreNotEqual(EstadoGuardia.Inconsciente, g.Estado);
         }
 
@@ -230,7 +232,7 @@ namespace ChristmasGear.Tests
             var j = CrearJugador(new Vector3(0, 0, 3f));
             yield return null;
             // Alertado sin haberlo visto entrar: va hacia el arbusto pero no debe cargar el taser.
-            g.Cerebro.VerCompaneroCaido(j.transform.position);
+            g.Cerebro.Agredido(j.transform.position);
             g.transform.rotation = Quaternion.identity;
             for (float t = 0f; t < 1.5f; t += Time.deltaTime)
             {

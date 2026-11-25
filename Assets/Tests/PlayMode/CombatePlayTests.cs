@@ -1,0 +1,297 @@
+using System.Collections;
+using ChristmasGear.Juego;
+using ChristmasGear.Nucleo;
+using NUnit.Framework;
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace ChristmasGear.Tests
+{
+    public class CombatePlayTests
+    {
+        GameObject raiz;
+        const float EntreGolpes = 0.3f;
+
+        [UnitySetUp]
+        public IEnumerator Preparar()
+        {
+            Time.timeScale = 1f;
+            raiz = new GameObject("RaizPrueba");
+            var suelo = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            suelo.transform.SetParent(raiz.transform);
+            suelo.transform.localScale = new Vector3(4, 1, 4);
+            raiz.AddComponent<NavMeshSurface>().BuildNavMesh();
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator Limpiar()
+        {
+            Time.timeScale = 1f;
+            foreach (var j in Object.FindObjectsByType<Jugador>()) Object.Destroy(j.gameObject);
+            foreach (var g in Object.FindObjectsByType<Guardia>()) Object.Destroy(g.gameObject);
+            foreach (var e in Object.FindObjectsByType<Escondite>()) Object.Destroy(e.gameObject);
+            foreach (var d in Object.FindObjectsByType<DirectorAlerta>()) Object.Destroy(d.gameObject);
+            foreach (var a in Object.FindObjectsByType<DirectorAudio>()) Object.Destroy(a.gameObject);
+            foreach (var b in Object.FindObjectsByType<BolaNieve>()) Object.Destroy(b.gameObject);
+            Object.Destroy(raiz);
+            yield return null;
+        }
+
+        static Jugador CrearJugador(Vector3 pos)
+        {
+            var j = FabricaPersonajes.CrearJugador(pos);
+            j.LeerTeclado = false;
+            return j;
+        }
+
+        static bool AlertaGeneral => DirectorAlerta.Existe && DirectorAlerta.Instancia.Fase == FaseAlerta.Alerta;
+
+        // Combo
+
+        [UnityTest]
+        public IEnumerator Combo_DerribaGuardiaNoAlertado()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Assert.AreEqual(ResultadoGolpe.Aturdio, j.Golpear());
+            yield return new WaitForSeconds(EntreGolpes);
+            Assert.AreEqual(ResultadoGolpe.Aturdio, j.Golpear());
+            yield return new WaitForSeconds(EntreGolpes);
+            Assert.AreEqual(ResultadoGolpe.Derribo, j.Golpear());
+            Assert.AreEqual(EstadoGuardia.Inconsciente, g.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator Combo_Golpe_EmiteRuido4m()
+        {
+            FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var oyente = FabricaPersonajes.CrearGuardia(new Vector3(3.5f, 0f, 0f), 90f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Assert.AreEqual(EstadoGuardia.Patrullando, oyente.Estado);
+            j.Golpear();
+            yield return null;
+            Assert.AreNotEqual(EstadoGuardia.Patrullando, oyente.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator Combo_Golpe_CancelaCargaDelTaser()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1.1f), 180f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            g.Cerebro.Agredido(j.transform.position);
+            yield return new WaitUntil(() => g.TaserCargando);
+            // Le da la espalda en ese instante: el golpe entra y corta la carga.
+            g.transform.rotation = Quaternion.identity;
+            Assert.AreEqual(ResultadoGolpe.Aturdio, j.Golpear());
+            Assert.IsFalse(g.TaserCargando);
+            Assert.IsTrue(g.Aturdido);
+            yield return null;
+            Assert.IsFalse(g.TaserCargando);
+        }
+
+        [UnityTest]
+        public IEnumerator Combo_SinSeguir_GuardiaQuedaAlertado()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Golpear();
+            yield return new WaitForSeconds(0.8f);
+            Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
+            Assert.IsFalse(g.Aturdido);
+        }
+
+        // Bloqueo
+
+        [UnityTest]
+        public IEnumerator Bloqueo_GuardiaAlertadoDeFrente()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1.1f), 180f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            g.Cerebro.Agredido(j.transform.position);
+            yield return new WaitUntil(() => g.TaserCargando);
+            Assert.AreEqual(ResultadoGolpe.Bloqueado, j.Golpear());
+            Assert.IsTrue(j.SinControl);
+            Assert.IsTrue(g.TaserCargando, "El bloqueo no interrumpe la carga");
+            Assert.AreEqual(ResultadoGolpe.Nada, j.Golpear(), "Sin control no puede volver a golpear");
+            yield return new WaitForSeconds(ReglasCombate.Retroceso + 0.05f);
+            Assert.IsFalse(j.SinControl);
+        }
+
+        // Sujeción
+
+        [UnityTest]
+        public IEnumerator Sujetar_PorLaEspalda_Funciona_DeFrente_No()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 180f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Assert.IsFalse(j.Sujetar());
+            Assert.IsNull(j.Sujeto);
+            g.transform.rotation = Quaternion.identity;
+            yield return null;
+            Assert.IsTrue(j.Sujetar());
+            Assert.AreSame(g, j.Sujeto);
+            Assert.IsTrue(j.Sujecion.Activa);
+        }
+
+        [UnityTest]
+        public IEnumerator Sujetar_SoltarEYMantener_DejaInconscienteA2_5s()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Assert.IsTrue(j.Sujetar());
+            yield return null;
+            j.EntradaEstrangular = true;
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreSame(g, j.Sujeto, "Todavía no");
+            Assert.AreNotEqual(EstadoGuardia.Inconsciente, g.Estado);
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(EstadoGuardia.Inconsciente, g.Estado);
+            Assert.IsNull(j.Sujeto, "Lo suelta al quedar inconsciente");
+        }
+
+        [UnityTest]
+        public IEnumerator Sujetar_SinActuar_EscapaA6s_YEmpuja()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Sujetar();
+            yield return new WaitUntil(() => j.Sujeto == null);
+            Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
+            Assert.IsTrue(j.SinControl);
+            yield return new WaitForSeconds(ReglasCombate.TambaleoEscape + 0.05f);
+            Assert.IsFalse(j.SinControl);
+        }
+
+        [UnityTest]
+        public IEnumerator Sujetar_Matar_DejaMuertoQueNoDespiertaA70s()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Sujetar();
+            Assert.IsTrue(j.Matar());
+            Assert.IsNull(j.Sujeto);
+            Assert.AreEqual(EstadoGuardia.Muerto, g.Estado);
+            g.Cerebro.Actualizar(70f, false);
+            yield return new WaitForSeconds(0.8f);
+            Assert.AreEqual(EstadoGuardia.Muerto, g.Estado);
+            var raizG = g.Animador.Hueso(Articulacion.Raiz);
+            Assert.Less(Quaternion.Angle(BibliotecaPoses.Tendido.Rot[(int)Articulacion.Raiz], raizG.localRotation), 5f);
+        }
+
+        [UnityTest]
+        public IEnumerator Sujetar_RadioOPausa_NoAvanza()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Sujetar();
+            yield return null;
+            j.EntradaEstrangular = true;
+            yield return new WaitForSeconds(0.5f);
+            float progreso = j.Sujecion.Progreso;
+            Assert.Greater(progreso, 0f);
+            Time.timeScale = 0f;
+            yield return new WaitForSecondsRealtime(3f);
+            Assert.AreEqual(progreso, j.Sujecion.Progreso, 0.0001f);
+            Assert.AreSame(g, j.Sujeto);
+            Time.timeScale = 1f;
+        }
+
+        // Arrastre
+
+        [UnityTest]
+        public IEnumerator Arrastrar_Cuerpo_SigueADorianA0_9()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            g.Noquear();
+            yield return null;
+            Assert.IsTrue(j.Sujetar());
+            Assert.IsTrue(j.Sujecion.ConCuerpo);
+            Vector3 inicio = j.transform.position;
+            float t = 0f;
+            while (t < 1f)
+            {
+                j.Mover(new Vector2(0f, -1f), true, Time.deltaTime);
+                t += Time.deltaTime;
+                yield return null;
+            }
+            float recorrido = Vector3.Distance(inicio, j.transform.position);
+            Assert.AreEqual(ReglasCombate.VelArrastre, recorrido, 0.2f);
+            Assert.Less(Vector3.Distance(g.transform.position, j.transform.position), 1.2f, "El cuerpo lo sigue");
+            Assert.AreEqual(EstadoGuardia.Inconsciente, g.Estado);
+        }
+
+        // Cuerpos y alerta
+
+        [UnityTest]
+        public IEnumerator CuerpoEnArbusto_NoSeDescubre()
+        {
+            var observador = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var dormido = FabricaPersonajes.CrearGuardia(new Vector3(-0.6f, 0f, 4f), 0f);
+            var muerto = FabricaPersonajes.CrearGuardia(new Vector3(0.6f, 0f, 4f), 0f);
+            FabricaPersonajes.CrearEscondite(new Vector3(0f, 0f, 4f), new Vector3(3f, 1.3f, 2f));
+            yield return null;
+            dormido.Noquear();
+            muerto.Matar();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(EstadoGuardia.Patrullando, observador.Estado);
+            Assert.IsFalse(AlertaGeneral);
+        }
+
+        [UnityTest]
+        public IEnumerator CadaverVisto_DisparaAlertaGeneral()
+        {
+            FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var muerto = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 4f), 0f);
+            yield return null;
+            muerto.Matar();
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(AlertaGeneral);
+        }
+
+        [UnityTest]
+        public IEnumerator InconscienteVisto_SoloInvestiga()
+        {
+            var observador = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            var dormido = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 4f), 0f);
+            yield return null;
+            dormido.Noquear();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreNotEqual(EstadoGuardia.Patrullando, observador.Estado);
+            Assert.AreNotEqual(EstadoGuardia.Alertado, observador.Estado);
+            Assert.IsFalse(AlertaGeneral);
+        }
+
+        // Restricciones
+
+        [UnityTest]
+        public IEnumerator Sujetando_NoPuedeAgacharseNiCajaNiLanzar()
+        {
+            FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            j.TieneCaja = true;
+            j.BolasNieve = 3;
+            yield return null;
+            Assert.IsTrue(j.Sujetar());
+            Assert.IsFalse(j.CambiarPostura(Postura.Agachado));
+            Assert.IsFalse(j.CambiarPostura(Postura.Arrastrado));
+            Assert.IsFalse(j.PonerseCaja());
+            Assert.IsFalse(j.Lanzar());
+            Assert.AreEqual(3, j.BolasNieve);
+            Assert.AreEqual(Postura.DePie, j.Postura);
+        }
+    }
+}

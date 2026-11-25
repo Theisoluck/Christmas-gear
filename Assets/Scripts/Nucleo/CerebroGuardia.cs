@@ -75,11 +75,12 @@ namespace ChristmasGear.Nucleo
             }
         }
 
+        /// Encontró a un compañero en el suelo: va a revisar. La alerta general por un cadáver la dispara la escena.
         public void VerCompaneroCaido(Vector3 posicion)
         {
             if (Caido || Estado == EstadoGuardia.Alertado) return;
             PuntoInteres = posicion;
-            Cambiar(EstadoGuardia.Alertado);
+            Cambiar(EstadoGuardia.Investigando);
         }
 
         public void AlertaGlobal(Vector3 ultimaPosicion)
@@ -98,6 +99,14 @@ namespace ChristmasGear.Nucleo
         public bool Noquear()
         {
             if (!PuedeSerNoqueado) return false;
+            Cambiar(EstadoGuardia.Inconsciente);
+            return true;
+        }
+
+        /// Derribo por combate: a diferencia del noqueo sigiloso, también vale contra un guardia alertado.
+        public bool Derribar()
+        {
+            if (Caido) return false;
             Cambiar(EstadoGuardia.Inconsciente);
             return true;
         }

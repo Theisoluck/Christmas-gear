@@ -168,7 +168,7 @@ namespace ChristmasGear.Juego
         {
             Vector3 p = g.transform.position;
             var centro = new Vector2(p.x, p.z);
-            if (g.Estado == EstadoGuardia.Inconsciente)
+            if (g.Cerebro.Caido)
             {
                 Marca(centro, 1, ColorGuardiaFuera);
                 return;

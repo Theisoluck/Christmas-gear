@@ -25,6 +25,13 @@ namespace ChristmasGear.Juego
         public float AlturaOjos = 1.7f;
         public Transform Visual;
         public AnimadorPiezas Animador { get; private set; }
+        /// Conserva su taser hasta que Dorian se lo quita estando en el suelo.
+        public bool TieneTaser = true;
+        public bool Interrogado;
+        /// Recibió un golpe del combo: no se mueve ni dispara.
+        public bool Aturdido => aturdido > 0f;
+        /// Dorian lo sujeta o arrastra: la escena lo mueve y su navegación queda apagada.
+        public bool Sujetado { get; private set; }
 
         public CerebroGuardia Cerebro { get; } = new CerebroGuardia();
         public EstadoGuardia Estado => Cerebro.Estado;
@@ -52,6 +59,8 @@ namespace ChristmasGear.Juego
         int indiceVigilancia;
         bool reportado;
         EstadoGuardia estadoAnterior;
+        float aturdido;
+        Vector3 agresor;
 
         void Awake()
         {
@@ -129,22 +138,53 @@ namespace ChristmasGear.Juego
             if (!activo) return;
 
             float dt = Time.deltaTime;
+            if (Sujetado)
+            {
+                // Un cuerpo arrastrado sigue contando su tiempo para despertar.
+                Cerebro.Actualizar(dt, false);
+                RevisarCambioEstado();
+                return;
+            }
+
             Percibir(dt);
 
             bool llego = agente.isOnNavMesh && !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.15f;
             Cerebro.Actualizar(dt, llego);
 
-            if (Estado != estadoAnterior)
+            if (aturdido > 0f)
             {
-                if (Estado == EstadoGuardia.Alertado) DirectorAlerta.Instancia.Disparar(Cerebro.PuntoInteres);
-                if (estadoAnterior == EstadoGuardia.Inconsciente) Despertar();
-                estadoAnterior = Estado;
+                aturdido -= dt;
+                // Si Dorian no siguió el combo, el guardia se recupera alertado contra él.
+                if (aturdido <= 0f && !Cerebro.Caido) Cerebro.Agredido(agresor);
+            }
+            RevisarCambioEstado();
+
+            if (Aturdido)
+            {
+                Detener();
+                CortarTaser();
+                return;
             }
 
             Actuar(dt, llego);
             ActualizarTaser(dt);
             SonarPasos(dt);
             RevisarCaptura();
+        }
+
+        void RevisarCambioEstado()
+        {
+            if (Estado == estadoAnterior) return;
+            if (Estado == EstadoGuardia.Alertado) DirectorAlerta.Instancia.Disparar(Cerebro.PuntoInteres);
+            if (estadoAnterior == EstadoGuardia.Inconsciente && Estado != EstadoGuardia.Muerto) Despertar();
+            estadoAnterior = Estado;
+        }
+
+        void CortarTaser()
+        {
+            taser.Reiniciar();
+            if (voz != null && voz.isPlaying) voz.Stop();
+            if (chispa != null) chispa.gameObject.SetActive(false);
         }
 
         void SonarPasos(float dt)
@@ -190,8 +230,7 @@ namespace ChristmasGear.Juego
 
         void Percibir(float dt)
         {
-            var j = Jugador.Actual;
-            if (j == null || Estado == EstadoGuardia.Inconsciente)
+            if (Cerebro.Caido)
             {
                 ViendoJugador = false;
                 medidor.Actualizar(dt, false, 0f, 1f);
@@ -199,6 +238,16 @@ namespace ChristmasGear.Juego
             }
 
             Vector3 ojos = transform.position + Vector3.up * AlturaOjos;
+            BuscarCompanerosCaidos(ojos);
+
+            var j = Jugador.Actual;
+            if (j == null)
+            {
+                ViendoJugador = false;
+                medidor.Actualizar(dt, false, 0f, 1f);
+                return;
+            }
+
             float alcance = Camuflaje.Alcance(Alcance, j.Postura, j.EscondidoEfectivo, j.CajaEfectiva, j.Moviendose);
             if (Estado == EstadoGuardia.Alertado && alcance > 0f) alcance = Mathf.Max(alcance, Alcance * 1.2f);
 
@@ -211,16 +260,22 @@ namespace ChristmasGear.Juego
             float s = medidor.Actualizar(dt * (ve ? Camuflaje.FactorSospecha(j.CajaEfectiva) : 1f), ve, distancia, Mathf.Max(alcance, 0.01f));
             Cerebro.Percibir(ve, s, j.transform.position);
             if (ve && Estado == EstadoGuardia.Alertado) DirectorAlerta.Instancia.Avistamiento(j.transform.position);
+        }
 
+        /// Un compañero en el suelo y a la vista (fuera de un arbusto) se reporta una sola vez.
+        void BuscarCompanerosCaidos(Vector3 ojos)
+        {
             foreach (var otro in Todos)
             {
-                if (otro == this || otro.reportado || otro.Estado != EstadoGuardia.Inconsciente) continue;
+                if (otro == this || otro.reportado || !otro.Cerebro.Caido) continue;
                 Vector3 p = otro.transform.position + Vector3.up * 0.3f;
                 if (Escondite.Contiene(otro.transform.position)) continue;
                 if (Vision.Ve(ojos, transform.forward, p, Alcance * 0.8f, AnguloMedio) && LineaLibre(ojos, p, otro.transform))
                 {
                     otro.reportado = true;
                     Cerebro.VerCompaneroCaido(otro.transform.position);
+                    // Un inconsciente solo se investiga. Un cadáver dispara la alerta general.
+                    if (otro.Estado == EstadoGuardia.Muerto) DirectorAlerta.Instancia.Disparar(otro.transform.position);
                 }
             }
         }
@@ -235,31 +290,44 @@ namespace ChristmasGear.Juego
 
         void AlOirRuido(Vector3 pos, float radio)
         {
-            if (Estado == EstadoGuardia.Alertado || Estado == EstadoGuardia.Inconsciente) return;
+            if (Sujetado || Estado == EstadoGuardia.Alertado || Cerebro.Caido) return;
             if (Ruido.Oye(transform.position, pos, radio)) Cerebro.OirRuido(pos);
         }
 
         /// Una bola de nieve le pegó: voltea hacia donde vino.
         public void Golpeado(Vector3 origen)
         {
-            if (Estado == EstadoGuardia.Alertado || Estado == EstadoGuardia.Inconsciente) return;
+            if (Sujetado || Estado == EstadoGuardia.Alertado || Cerebro.Caido) return;
             Cerebro.OirRuido(origen);
         }
 
-        public void Noquear()
+        /// Lo deja inconsciente. Con forzar (combo o estrangulamiento) también vale si está alertado.
+        public void Noquear(bool forzar = false)
         {
-            if (!Cerebro.Noquear()) return;
+            if (!(forzar ? Cerebro.Derribar() : Cerebro.Noquear())) return;
             estadoAnterior = EstadoGuardia.Inconsciente;
+            Caer(true);
+        }
+
+        /// Muerte definitiva: cae sin respirar y no vuelve a levantarse.
+        public void Matar()
+        {
+            if (!Cerebro.Matar()) return;
+            estadoAnterior = EstadoGuardia.Muerto;
+            Caer(false);
+        }
+
+        void Caer(bool respira)
+        {
+            aturdido = 0f;
             medidor.Reiniciar();
-            taser.Reiniciar();
-            if (voz != null) voz.Stop();
-            if (chispa != null) chispa.gameObject.SetActive(false);
+            CortarTaser();
             ViendoJugador = false;
             reportado = false;
             if (agente.isOnNavMesh) agente.ResetPath();
             if (Animador != null)
             {
-                Animador.Respira = true;
+                Animador.Respira = respira;
                 Animador.Reproducir(BibliotecaPoses.Caer, true);
             }
             // El colisionador se acuesta cuando el cuerpo ya tocó el suelo.
@@ -267,9 +335,68 @@ namespace ChristmasGear.Juego
             Invoke(nameof(AcostarCapsula), BibliotecaPoses.Caer.Duracion);
         }
 
+        /// Golpe de Dorian (número 1, 2 o 3 del combo). Un guardia alertado que lo mira de frente lo bloquea.
+        public ResultadoGolpe RecibirGolpe(Vector3 posDorian, int numero)
+        {
+            if (Cerebro.Caido || Sujetado) return ResultadoGolpe.Nada;
+            if (ReglasCombate.Bloquea(Estado == EstadoGuardia.Alertado, Aturdido, transform.position, transform.forward, posDorian))
+            {
+                if (Animador != null) Animador.Reproducir(BibliotecaPoses.Bloqueo);
+                return ResultadoGolpe.Bloqueado;
+            }
+            agresor = posDorian;
+            CortarTaser();
+            if (numero >= 3)
+            {
+                Noquear(true);
+                return ResultadoGolpe.Derribo;
+            }
+            aturdido = ReglasCombate.Aturdimiento;
+            Detener();
+            if (Animador != null) Animador.Reproducir(BibliotecaPoses.Tambaleo);
+            return ResultadoGolpe.Aturdio;
+        }
+
+        /// Dorian lo toma por la espalda (o toma su cuerpo para arrastrarlo).
+        public void SerSujetado()
+        {
+            if (Sujetado) return;
+            Sujetado = true;
+            aturdido = 0f;
+            CortarTaser();
+            medidor.Reiniciar();
+            ViendoJugador = false;
+            Detener();
+            agente.enabled = false;
+            if (Animador != null && !Cerebro.Caido) Animador.Reproducir(BibliotecaPoses.SujetarGuardia, true);
+        }
+
+        /// Dorian lo suelta: según cómo terminó, cae inconsciente, muere o queda alertado contra él.
+        public void Liberar(FinSujecion fin)
+        {
+            if (!Sujetado) return;
+            Sujetado = false;
+            agente.enabled = true;
+            switch (fin)
+            {
+                case FinSujecion.Inconsciente:
+                    Noquear(true);
+                    break;
+                case FinSujecion.Muerto:
+                    Matar();
+                    break;
+                default:
+                    if (Cerebro.Caido) break;
+                    if (Animador != null) Animador.Liberar();
+                    var j = Jugador.Actual;
+                    Cerebro.Agredido(j != null ? j.transform.position : transform.position - transform.forward);
+                    break;
+            }
+        }
+
         void AcostarCapsula()
         {
-            if (capsula == null || Estado != EstadoGuardia.Inconsciente) return;
+            if (capsula == null || !Cerebro.Caido) return;
             capsula.direction = 2;
             capsula.center = new Vector3(0f, 0.35f, -0.6f);
         }
@@ -352,6 +479,7 @@ namespace ChristmasGear.Juego
                     }
                     break;
                 case EstadoGuardia.Inconsciente:
+                case EstadoGuardia.Muerto:
                     Detener();
                     break;
             }
