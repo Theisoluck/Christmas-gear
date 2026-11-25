@@ -29,6 +29,8 @@ namespace ChristmasGear.Juego
         public float VolumenMusica { get; private set; }
         public AudioClip ClipTaser { get; private set; }
         public AudioClip ClipDisparo { get; private set; }
+        public AudioClip ClipEstatica { get; private set; }
+        public AudioClip ClipChasquido { get; private set; }
         /// Solo para pruebas: silencia la música como si el juego estuviera en pausa.
         public bool SilenciarParaPrueba;
 
@@ -51,6 +53,8 @@ namespace ChristmasGear.Juego
             suspenso = Clip("Suspenso", Sintetizador.Suspenso());
             ClipTaser = Clip("Taser", Sintetizador.Taser());
             ClipDisparo = Clip("Disparo", Sintetizador.Disparo());
+            ClipEstatica = Clip("Estatica", Sintetizador.Estatica());
+            ClipChasquido = Clip("Chasquido", Sintetizador.Chasquido());
 
             efectos = gameObject.AddComponent<AudioSource>();
             efectos.playOnAwake = false;
@@ -89,5 +93,8 @@ namespace ChristmasGear.Juego
 
         /// Efecto sin posición (se oye igual en todas partes).
         public void Reproducir(AudioClip clip, float volumen = 1f) => efectos.PlayOneShot(clip, volumen);
+
+        /// Corta los efectos sin posición que estén sonando (por ejemplo, la estática al saltar la sintonía).
+        public void DetenerEfectos() => efectos.Stop();
     }
 }

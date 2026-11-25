@@ -95,6 +95,40 @@ namespace ChristmasGear.Nucleo
             return Normalizar(m);
         }
 
+        /// Estática de sintonización: 0.9 s de ruido que sube y baja, con crujidos sueltos.
+        public static float[] Estatica()
+        {
+            var rng = new System.Random(900);
+            int n = (int)(Frecuencia * 0.9f);
+            var m = new float[n];
+            float filtrado = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                filtrado += 0.55f * (ruido - filtrado);
+                float crujido = rng.NextDouble() < 0.004 ? (float)(rng.NextDouble() * 2.0 - 1.0) * 2f : 0f;
+                float env = Mathf.Min(1f, t / 0.03f) * Mathf.Min(1f, (0.9f - t) / 0.08f) * (0.7f + 0.3f * Mathf.Sin(DosPi * 7f * t));
+                m[i] = (filtrado + crujido) * env;
+            }
+            return Normalizar(m);
+        }
+
+        /// Chasquido al colgar: 0.08 s, golpe seco con caída muy rápida.
+        public static float[] Chasquido()
+        {
+            var rng = new System.Random(80);
+            int n = (int)(Frecuencia * 0.08f);
+            var m = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                m[i] = (ruido * 0.6f + Mathf.Sin(DosPi * 1800f * t) * 0.4f) * Mathf.Exp(-t / 0.008f);
+            }
+            return Normalizar(m);
+        }
+
         static float Cuadrado(float x) => x * x;
 
         static float[] Normalizar(float[] m)

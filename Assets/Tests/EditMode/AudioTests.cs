@@ -17,7 +17,7 @@ namespace ChristmasGear.Tests
         [Test]
         public void TodosEnRango_YConSonido()
         {
-            foreach (var m in new[] { Sintetizador.Paso(3), Sintetizador.Suspenso(), Sintetizador.Taser(), Sintetizador.Disparo() })
+            foreach (var m in new[] { Sintetizador.Paso(3), Sintetizador.Suspenso(), Sintetizador.Taser(), Sintetizador.Disparo(), Sintetizador.Estatica(), Sintetizador.Chasquido() })
             {
                 float max = 0f;
                 foreach (var s in m) { Assert.LessOrEqual(Mathf.Abs(s), 1f); max = Mathf.Max(max, Mathf.Abs(s)); }
@@ -31,6 +31,13 @@ namespace ChristmasGear.Tests
             var m = Sintetizador.Suspenso();
             Assert.AreEqual(Sintetizador.Frecuencia * 8, m.Length);
             Assert.Less(Mathf.Abs(m[0] - m[m.Length - 1]), 0.05f);
+        }
+
+        [Test]
+        public void SonidosDeRadio_Duracion()
+        {
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.9f), Sintetizador.Estatica().Length);
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.08f), Sintetizador.Chasquido().Length);
         }
 
         [Test]

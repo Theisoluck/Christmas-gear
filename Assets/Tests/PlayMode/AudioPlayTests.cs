@@ -50,6 +50,8 @@ namespace ChristmasGear.Tests
             Assert.IsNotNull(audio.PasoAleatorio());
             Assert.IsNotNull(audio.ClipTaser);
             Assert.IsNotNull(audio.ClipDisparo);
+            Assert.IsNotNull(audio.ClipEstatica);
+            Assert.IsNotNull(audio.ClipChasquido);
         }
     }
 }
