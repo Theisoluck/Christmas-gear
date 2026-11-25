@@ -229,10 +229,16 @@ namespace ChristmasGear.Tests
             FabricaPersonajes.CrearEscondite(new Vector3(0, 0, 3f), new Vector3(2, 1.3f, 2));
             var j = CrearJugador(new Vector3(0, 0, 3f));
             yield return null;
-            g.Cerebro.AlertaGlobal(j.transform.position);
+            // Alertado sin haberlo visto entrar: va hacia el arbusto pero no debe cargar el taser.
+            g.Cerebro.VerCompaneroCaido(j.transform.position);
             g.transform.rotation = Quaternion.identity;
-            yield return new WaitForSeconds(1.5f);
-            Assert.IsFalse(g.TaserCargando);
+            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+            {
+                Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
+                Assert.IsFalse(g.TaserCargando);
+                yield return null;
+            }
+            Assert.IsTrue(j.EscondidoEfectivo);
             Assert.IsFalse(j.Electrocutado);
         }
 

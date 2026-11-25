@@ -565,7 +565,8 @@ namespace ChristmasGear.EditorTools
                 "Contacto|Dorian, ¿me escuchas? Habla tu contacto. Lograste salir del taller.",
                 "Dorian|Sí. Los demás siguen adentro. Y Santa...",
                 "Contacto|Se lo llevaron a una base de la corporación, al otro lado del bosque. Tienes que llegar a la entrada sin que te vean.",
-                "Contacto|No eres un soldado. Agáchate con C, arrástrate con Z y escóndete en los arbustos con E.",
+                "Contacto|No eres un soldado. Agáchate con C, arrástrate con Z y métete en los arbustos para esconderte.",
+                "Contacto|Junto a un montón de regalos, toma una caja con E y póntela o quítatela con G. Quieto, pasas por un regalo más.",
                 "Contacto|Si un guardia te da la espalda, acércate agachado y usa E para dejarlo fuera de combate. Con F lanzas bolas de nieve para distraerlos.",
                 "Dorian|Entendido. Voy para allá."
             };
