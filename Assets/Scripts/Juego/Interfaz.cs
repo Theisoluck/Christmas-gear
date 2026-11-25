@@ -83,8 +83,10 @@ namespace ChristmasGear.Juego
                 Etiqueta(new Rect(0, 100, anchoVirtual, 50), Titulo.ToUpperInvariant(), titulo, new Color(0.9f, 0.95f, 1f));
                 Etiqueta(new Rect(0, 150, anchoVirtual, 24), "NIVEL 1: EL BOSQUE", encabezado, new Color(0.7f, 0.8f, 0.9f));
                 Etiqueta(new Rect(0, 230, anchoVirtual, 20), "ENTER: JUGAR      ESC: SALIR", centro, Color.white);
-                Etiqueta(new Rect(0, 290, anchoVirtual, 40),
-                    "WASD mover   Shift correr   C agacharse   Z arrastrarse   Q cobertura\nE acción   F lanzar nieve   Esc pausa", centro, new Color(0.7f, 0.7f, 0.7f));
+                Etiqueta(new Rect(0, 282, anchoVirtual, 60),
+                    "WASD mover   Shift correr   C agacharse   Z arrastrarse   Q cobertura o soltar\n" +
+                    "E acción y sujetar (mantener: estrangular)   X golpe   H interrogar   V taser\n" +
+                    "F lanzar nieve   G caja   Esc pausa", centro, new Color(0.7f, 0.7f, 0.7f));
                 return;
             }
 
@@ -173,11 +175,14 @@ namespace ChristmasGear.Juego
             if (j == null || cam == null || j.Interrogatorio == null || j.GuardiaInterrogado == null) return;
             Vector3 p = cam.WorldToScreenPoint(j.GuardiaInterrogado.transform.position + Vector3.up * 2.4f);
             if (p.z < 0f) return;
-            const float ancho = 230f, alto = 44f;
+            const float ancho = 230f;
+            // El alto se calcula con la línea completa para que la caja no crezca mientras se escribe.
+            float texto = monoPequeno.CalcHeight(new GUIContent(j.Interrogatorio.Texto), ancho - 12f);
+            float alto = texto + 22f;
             var r = new Rect(p.x / escala - ancho * 0.5f, (Screen.height - p.y) / escala - alto, ancho, alto);
             Caja(r, new Color(0f, 0f, 0f, 0.7f));
-            Etiqueta(new Rect(r.x + 6, r.y + 3, r.width - 12, 12), "GUARDIA", monoPequeno, new Color(1f, 0.85f, 0.4f));
-            Etiqueta(new Rect(r.x + 6, r.y + 15, r.width - 12, r.height - 17), j.Interrogatorio.TextoVisible, monoPequeno, Color.white);
+            Etiqueta(new Rect(r.x + 6, r.y + 3, r.width - 12, 14), "GUARDIA", monoPequeno, new Color(1f, 0.85f, 0.4f));
+            Etiqueta(new Rect(r.x + 6, r.y + 18, r.width - 12, texto + 2f), j.Interrogatorio.TextoVisible, monoPequeno, Color.white);
         }
 
         void DibujarIconosGuardias(float escala)

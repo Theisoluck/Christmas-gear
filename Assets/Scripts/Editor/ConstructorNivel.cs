@@ -580,7 +580,8 @@ namespace ChristmasGear.EditorTools
                 "Dorian|Sí. Los demás siguen adentro. Y Santa...",
                 "Sebastian|Se lo llevaron a una base de la corporación, al otro lado del bosque. Tienes que llegar a la entrada sin que te vean.",
                 "Sebastian|No eres un soldado. Agáchate con C, arrástrate con Z y métete en los arbustos para esconderte.",
-                "Sebastian|Si un guardia te da la espalda, acércate agachado y usa E para dejarlo fuera de combate. Con F lanzas bolas de nieve para distraerlos.",
+                "Sebastian|Si un guardia te da la espalda, acércate agachado y sujétalo con E. Suelta E y vuelve a mantenerla para dormirlo, o pulsa H para que hable.",
+                "Sebastian|Con X golpeas, pero hace ruido y un guardia que te ve de frente te bloquea. Con F lanzas bolas de nieve para distraerlos.",
                 "Dorian|Entendido. Voy para allá."
             });
             gestor.RadioInicial = radioInicial;
