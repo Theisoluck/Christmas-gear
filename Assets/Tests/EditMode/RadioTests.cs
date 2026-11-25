@@ -1,5 +1,7 @@
+using ChristmasGear.Juego;
 using ChristmasGear.Nucleo;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace ChristmasGear.Tests
 {
@@ -116,6 +118,56 @@ namespace ChristmasGear.Tests
                 antes = ahora;
             }
             Assert.That(parpadeos, Is.InRange(12, 30));
+        }
+    }
+
+    public class RetratosTests
+    {
+        [Test]
+        public void Retrato_32x32_YDeterminista()
+        {
+            var a = Retratos.Pixeles(PersonajeRadio.Sebastian, 1, false);
+            Assert.AreEqual(32 * 32, a.Length);
+            CollectionAssert.AreEqual(a, Retratos.Pixeles(PersonajeRadio.Sebastian, 1, false));
+        }
+
+        [Test]
+        public void CadaBocaYParpadeoCambiaElRetrato()
+        {
+            foreach (var p in new[] { PersonajeRadio.Dorian, PersonajeRadio.Sebastian })
+            {
+                CollectionAssert.AreNotEqual(Retratos.Pixeles(p, 0, false), Retratos.Pixeles(p, 1, false));
+                CollectionAssert.AreNotEqual(Retratos.Pixeles(p, 1, false), Retratos.Pixeles(p, 2, false));
+                CollectionAssert.AreNotEqual(Retratos.Pixeles(p, 0, false), Retratos.Pixeles(p, 0, true));
+            }
+        }
+
+        [Test]
+        public void SebastianTieneBarbaBlanca_DorianNo()
+        {
+            Assert.Greater(BlancosAbajo(Retratos.Pixeles(PersonajeRadio.Sebastian, 0, false)), 20);
+            Assert.Less(BlancosAbajo(Retratos.Pixeles(PersonajeRadio.Dorian, 0, false)), 5);
+        }
+
+        [Test]
+        public void TexturaSinSuavizado()
+        {
+            var t = Retratos.Obtener(PersonajeRadio.Dorian, 2, false);
+            Assert.AreEqual(32, t.width);
+            Assert.AreEqual(FilterMode.Point, t.filterMode);
+        }
+
+        /// Píxeles casi blancos (r, g, b > 220) en las 12 filas inferiores (fila 0 abajo).
+        static int BlancosAbajo(Color32[] px)
+        {
+            int n = 0;
+            for (int y = 0; y < 12; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    var c = px[y * 32 + x];
+                    if (c.r > 220 && c.g > 220 && c.b > 220) n++;
+                }
+            return n;
         }
     }
 }
