@@ -361,6 +361,8 @@ namespace ChristmasGear.Juego
             CortarTaser();
             if (numero >= 3)
             {
+                // La patada lo tumba de espaldas, lejos de Dorian.
+                Encarar(posDorian);
                 Noquear(true);
                 return ResultadoGolpe.Derribo;
             }
@@ -390,6 +392,9 @@ namespace ChristmasGear.Juego
             if (!Sujetado) return;
             Sujetado = false;
             agente.enabled = true;
+            var dorian = Jugador.Actual;
+            // Al dormirlo o matarlo cae de espaldas hacia delante, no encima de Dorian.
+            if (dorian != null && (fin == FinSujecion.Inconsciente || fin == FinSujecion.Muerto)) Encarar(dorian.transform.position);
             switch (fin)
             {
                 case FinSujecion.Inconsciente:
@@ -401,10 +406,17 @@ namespace ChristmasGear.Juego
                 default:
                     if (Cerebro.Caido) break;
                     if (Animador != null) Animador.Liberar();
-                    var j = Jugador.Actual;
-                    Cerebro.Agredido(j != null ? j.transform.position : transform.position - transform.forward);
+                    Cerebro.Agredido(dorian != null ? dorian.transform.position : transform.position - transform.forward);
                     break;
             }
+        }
+
+        /// Gira de inmediato hacia un punto (solo en el plano).
+        void Encarar(Vector3 punto)
+        {
+            Vector3 d = punto - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(d);
         }
 
         void AcostarCapsula()

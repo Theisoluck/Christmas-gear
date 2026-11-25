@@ -209,6 +209,41 @@ namespace ChristmasGear.Tests
             Time.timeScale = 1f;
         }
 
+        /// El guardia cae de espaldas: mirando a Dorian, el cuerpo queda lejos de él y no encima.
+        static void AssertCaeLejos(Guardia g, Jugador j)
+        {
+            Vector3 aDorian = j.transform.position - g.transform.position;
+            aDorian.y = 0f;
+            Assert.Greater(Vector3.Dot(g.transform.forward, aDorian.normalized), 0.7f, "Cae de espaldas, alejándose de Dorian");
+        }
+
+        [UnityTest]
+        public IEnumerator Matar_DesdeLaEspalda_CaeLejosDeDorian()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Sujetar();
+            j.Matar();
+            yield return null;
+            AssertCaeLejos(g, j);
+        }
+
+        [UnityTest]
+        public IEnumerator Combo_DesdeLaEspalda_CaeLejosDeDorian()
+        {
+            var g = FabricaPersonajes.CrearGuardia(new Vector3(0f, 0f, 1f), 0f);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            j.Golpear();
+            yield return new WaitForSeconds(EntreGolpes);
+            j.Golpear();
+            yield return new WaitForSeconds(EntreGolpes);
+            Assert.AreEqual(ResultadoGolpe.Derribo, j.Golpear());
+            yield return null;
+            AssertCaeLejos(g, j);
+        }
+
         // Arrastre
 
         [UnityTest]
