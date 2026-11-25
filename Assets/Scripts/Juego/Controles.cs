@@ -19,10 +19,15 @@ namespace ChristmasGear.Juego
         public static InputAction Confirmar { get; private set; }
         public static InputAction Reiniciar { get; private set; }
         public static InputAction Titulo { get; private set; }
+        /// Combate: golpe (combo de tres), disparo del taser recogido e interrogar al guardia sujetado.
+        /// Con un guardia sujetado, Q lo suelta (Cobertura) y E estrangula (Accion).
+        public static InputAction Golpe { get; private set; }
+        public static InputAction Disparar { get; private set; }
+        public static InputAction Interrogar { get; private set; }
 
         static bool creados;
 
-        static InputAction[] Todas => new[] { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Caja, Avanzar, Pausa, Confirmar, Reiniciar, Titulo };
+        static InputAction[] Todas => new[] { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Caja, Avanzar, Pausa, Confirmar, Reiniciar, Titulo, Golpe, Disparar, Interrogar };
 
         /// Sin recarga de dominio, las acciones sobreviven entre sesiones de Play aunque el Input System las desactive al salir.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -69,6 +74,9 @@ namespace ChristmasGear.Juego
             Confirmar.AddBinding("<Keyboard>/numpadEnter");
             Reiniciar = Boton("Reiniciar", "<Keyboard>/r");
             Titulo = Boton("Titulo", "<Keyboard>/t");
+            Golpe = Boton("Golpe", "<Keyboard>/x");
+            Disparar = Boton("Disparar", "<Keyboard>/v");
+            Interrogar = Boton("Interrogar", "<Keyboard>/h");
 
             foreach (var a in Todas) a.Enable();
         }
