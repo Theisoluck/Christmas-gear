@@ -210,7 +210,8 @@ namespace ChristmasGear.Tests
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(EstadoGuardia.Alertado, g.Estado);
             yield return new WaitForSeconds(1.2f);
-            Assert.IsTrue(j.Aturdido);
+            // Si el guardia lo alcanza, el aturdimiento pasa a forcejeo: ambos estados prueban que el taser acertó.
+            Assert.IsTrue(j.Aturdido || j.Agarrado);
             Assert.AreEqual(Vida.Max - ReglasCombate.DanoTaser, j.Vida.Actual);
             Assert.IsFalse(g.TieneTaser, "El guardia gastó su único cartucho");
         }

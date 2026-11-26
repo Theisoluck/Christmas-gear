@@ -35,6 +35,8 @@ namespace ChristmasGear.Juego
         public bool Aturdido => aturdido > 0f;
         /// Dorian lo sujeta o arrastra: la escena lo mueve y su navegación queda apagada.
         public bool Sujetado { get; private set; }
+        /// Tiene agarrado a Dorian: se detiene y forcejea con él.
+        public bool Agarrando { get; private set; }
 
         public CerebroGuardia Cerebro { get; } = new CerebroGuardia();
         public EstadoGuardia Estado => Cerebro.Estado;
@@ -168,6 +170,13 @@ namespace ChristmasGear.Juego
             }
             RevisarCambioEstado();
 
+            if (Agarrando)
+            {
+                if (Cerebro.Caido) Agarrando = false;
+                else Detener();
+                return;
+            }
+
             if (Aturdido)
             {
                 Detener();
@@ -178,7 +187,7 @@ namespace ChristmasGear.Juego
             Actuar(dt, llego);
             ActualizarTaser(dt);
             SonarPasos(dt);
-            RevisarCaptura();
+            RevisarAgarre();
         }
 
         void RevisarCambioEstado()
@@ -208,7 +217,7 @@ namespace ChristmasGear.Juego
         {
             var j = Jugador.Actual;
             // Desarmado, cartucho gastado o Dorian aturdido: guarda el tiro para cuando pueda usarlo.
-            if (!TieneTaser || j == null || j.Aturdido)
+            if (!TieneTaser || j == null || j.Aturdido || j.Agarrado)
             {
                 taser.Reiniciar();
                 if (chispa != null) chispa.gameObject.SetActive(false);
@@ -566,13 +575,40 @@ namespace ChristmasGear.Juego
             }
         }
 
-        void RevisarCaptura()
+        /// Dorian fue alcanzado: deja de perseguir y se queda forcejeando con él.
+        public void Agarrar(Jugador j)
         {
-            if (Estado != EstadoGuardia.Alertado || graciaCaptura > 0f) return;
+            if (j == null || Agarrando || Cerebro.Caido) return;
+            Agarrando = true;
+            aturdido = 0f;
+            CortarTaser();
+            Detener();
+            Encarar(j.transform.position);
+            if (Animador != null) Animador.Reproducir(BibliotecaPoses.SujetarDorian, true);
+        }
+
+        /// Dorian se soltó: el guardia queda tambaleándose y tarda en volver a agarrar.
+        public void SoltarAgarre()
+        {
+            if (!Agarrando) return;
+            Agarrando = false;
+            aturdido = ReglasCombate.TambaleoEscape;
+            graciaCaptura = ReglasCombate.GraciaCaptura;
+            agresor = Jugador.Actual != null ? Jugador.Actual.transform.position : transform.position - transform.forward;
+            if (Animador != null)
+            {
+                Animador.Liberar();
+                Animador.Reproducir(BibliotecaPoses.Tambaleo);
+            }
+        }
+
+        void RevisarAgarre()
+        {
+            if (Estado != EstadoGuardia.Alertado || graciaCaptura > 0f || Agarrando) return;
             var j = Jugador.Actual;
-            if (j == null || j.EscondidoEfectivo) return;
+            if (j == null || j.EscondidoEfectivo || !j.Aturdido || j.Agarrado) return;
             if (Vector3.Distance(transform.position, j.transform.position) <= DistCaptura)
-                GestorJuego.Encerrar();
+                j.SerAgarrado(this);
         }
     }
 }

@@ -606,6 +606,125 @@ namespace ChristmasGear.Tests
             Assert.AreEqual(Jugador.MaxBolas, j.BolasNieve);
         }
 
+        // Agarre y forcejeo
+
+        static Guardia CrearAgresor(Vector3 pos, Vector3 objetivo)
+        {
+            var g = FabricaPersonajes.CrearGuardia(pos, 0f);
+            g.Cerebro.Agredido(objetivo);
+            Vector3 hacia = objetivo - pos;
+            hacia.y = 0f;
+            g.transform.rotation = Quaternion.LookRotation(hacia);
+            return g;
+        }
+
+        [UnityTest]
+        public IEnumerator GuardiaAlcanzaADorianAturdido_LoAgarra()
+        {
+            var gj = CrearGestor();
+            var g = CrearAgresor(new Vector3(0f, 0f, 0.8f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            j.Aturdir(2.5f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreSame(g, j.AgarradoPor);
+            Assert.IsTrue(j.Agarrado);
+            Assert.IsTrue(g.Agarrando);
+            Assert.IsFalse(j.Aturdido, "El forcejeo sustituye al temblor");
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator Forcejear8Veces_Suelta_YNoLoReagarraEnElActo()
+        {
+            var gj = CrearGestor();
+            var g = CrearAgresor(new Vector3(0f, 0f, 0.8f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            j.Aturdir(2.5f);
+            yield return new WaitUntil(() => j.Agarrado);
+            for (int i = 0; i < Forcejeo.Pulsaciones; i++)
+            {
+                j.Forcejear();
+                yield return null;
+            }
+            yield return null;
+            Assert.IsFalse(j.Agarrado);
+            Assert.IsFalse(j.Aturdido);
+            Assert.IsFalse(g.Agarrando);
+            Assert.IsTrue(g.Aturdido);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+            Assert.IsFalse(j.Agarrado);
+        }
+
+        [UnityTest]
+        public IEnumerator ForcejeoFallido_VaALaCelda()
+        {
+            var gj = CrearGestor();
+            CrearAgresor(new Vector3(0f, 0f, 0.8f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            j.Aturdir(2.5f);
+            yield return new WaitUntil(() => j.Agarrado);
+            // Encerrar congela Time.timeScale: esperar en tiempo real para que la prueba termine.
+            yield return new WaitForSecondsRealtime(Forcejeo.Limite + 0.1f);
+            Assert.AreEqual(EstadoJuego.Celda, gj.Estado);
+        }
+
+        [UnityTest]
+        public IEnumerator DosGuardias_SoloUnoAgarra()
+        {
+            var gj = CrearGestor();
+            var a = CrearAgresor(new Vector3(0.8f, 0f, 0f), Vector3.zero);
+            var b = CrearAgresor(new Vector3(-0.8f, 0f, 0f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            j.Aturdir(2.5f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(a.Agarrando || b.Agarrando);
+            Assert.IsFalse(a.Agarrando && b.Agarrando, "Solo un guardia agarra a la vez");
+            Assert.IsNotNull(j.AgarradoPor);
+        }
+
+        [UnityTest]
+        public IEnumerator TocarSinAturdir_NoTerminaLaPartida()
+        {
+            var gj = CrearGestor();
+            CrearAgresor(new Vector3(0f, 0f, 0.5f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+            Assert.IsFalse(j.Agarrado);
+            Assert.AreEqual(Vida.Max, j.Vida.Actual);
+        }
+
+        [UnityTest]
+        public IEnumerator PausaDuranteElForcejeo_LoCongela()
+        {
+            var gj = CrearGestor();
+            CrearAgresor(new Vector3(0f, 0f, 0.8f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            j.Aturdir(2.5f);
+            yield return new WaitUntil(() => j.Agarrado);
+            // El gestor reescribe timeScale cada frame: se apaga para simular la pausa sin cambiar su estado.
+            gj.enabled = false;
+            Time.timeScale = 0f;
+            yield return new WaitForSecondsRealtime(4f);
+            Assert.IsTrue(j.Agarrado);
+            Assert.AreEqual(EstadoJuego.Jugando, gj.Estado);
+            Time.timeScale = 1f;
+            gj.enabled = true;
+        }
+
         // Captura tras soltar: dejar ir a un guardia no es una derrota instantánea
 
         [UnityTest]

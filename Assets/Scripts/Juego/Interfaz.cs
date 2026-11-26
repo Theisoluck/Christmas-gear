@@ -170,6 +170,11 @@ namespace ChristmasGear.Juego
                     Etiqueta(new Rect(16, fila, 120, 16), taser, mono, j.Taser.Inutilizada ? new Color(1f, 0.45f, 0.4f) : new Color(0.6f, 0.9f, 1f));
                 if (!string.IsNullOrEmpty(j.AccionDisponible))
                     Etiqueta(new Rect(0, Alto - 40, anchoVirtual, 20), j.AccionDisponible, centro, new Color(1f, 0.95f, 0.6f));
+                if (j.Agarrado)
+                {
+                    Caja(new Rect(0, Alto - 18, anchoVirtual, 8), new Color(0f, 0f, 0f, 0.8f));
+                    Caja(new Rect(0, Alto - 18, anchoVirtual * j.Forcejeo.Progreso, 8), new Color(1f, 0.8f, 0.25f, 0.95f));
+                }
             }
 
             if (DirectorAlerta.Existe && DirectorAlerta.Instancia.Fase != FaseAlerta.Normal)

@@ -17,6 +17,7 @@ namespace ChristmasGear.Juego
         /// Tiempo mínimo entre golpes, para que el combo se vea y no se resuelva en un cuadro.
         const float IntervaloGolpe = 0.25f;
         const float DistanciaSujeto = 0.5f, DistanciaCuerpo = 0.6f;
+        const float DistanciaAgarre = 0.5f;
 
         public static Jugador Actual { get; private set; }
 
@@ -44,6 +45,10 @@ namespace ChristmasGear.Juego
         /// Guardia (o cuerpo) que Dorian sujeta.
         public Guardia Sujeto { get; private set; }
         public Sujecion Sujecion { get; } = new Sujecion();
+        /// Guardia que lo tiene agarrado. Mientras dura, la E sirve para forcejear.
+        public Guardia AgarradoPor { get; private set; }
+        public bool Agarrado => AgarradoPor != null;
+        public Forcejeo Forcejeo { get; } = new Forcejeo();
         /// Retrocede tras un bloqueo o se tambalea cuando un guardia se le escapa.
         public bool SinControl => sinControl > 0f;
         /// Sin teclado (pruebas): si E está mantenida para estrangular.
@@ -149,6 +154,70 @@ namespace ChristmasGear.Juego
             temblando = null;
         }
 
+        /// Un guardia alertado lo alcanza: el temblor se convierte en forcejeo.
+        public bool SerAgarrado(Guardia g)
+        {
+            if (g == null || Agarrado || !Aturdido || g.Cerebro.Caido) return false;
+            if (Sujeto != null) Soltar();
+            if (ConCaja) QuitarseCaja();
+            tiempoAturdimiento = 0f;
+            Aturdido = false;
+            if (temblando != null) temblando.localPosition = basePosTemblor;
+            temblando = null;
+
+            AgarradoPor = g;
+            Forcejeo.Iniciar();
+            g.Agarrar(this);
+
+            Vector3 frente = g.transform.forward;
+            frente.y = 0f;
+            if (frente.sqrMagnitude > 0.0001f) frente.Normalize();
+            transform.position = g.transform.position + frente * DistanciaAgarre;
+            Vector3 haciaGuardia = g.transform.position - transform.position;
+            haciaGuardia.y = 0f;
+            if (haciaGuardia.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(haciaGuardia);
+            if (animador != null) animador.Reproducir(BibliotecaPoses.SujetarGuardia, true);
+            AccionDisponible = "E: FORCEJEAR";
+            return true;
+        }
+
+        /// La E mientras lo agarran: una pulsación más para soltarse.
+        public void Forcejear()
+        {
+            if (!Agarrado) return;
+            Forcejeo.Pulsar();
+        }
+
+        void ActualizarForcejeo(float dt)
+        {
+            if (!Agarrado) return;
+            if (!AgarradoPor)
+            {
+                TerminarForcejeo(true);
+                return;
+            }
+            AccionDisponible = "E: FORCEJEAR";
+            if (LeerTeclado && Controles.Presionado(Controles.Accion)) Forcejear();
+            var r = Forcejeo.Actualizar(dt);
+            if (r != ResultadoForcejeo.EnCurso) TerminarForcejeo(r == ResultadoForcejeo.Libre);
+        }
+
+        void TerminarForcejeo(bool libre)
+        {
+            var g = AgarradoPor;
+            AgarradoPor = null;
+            if (animador != null) animador.Liberar();
+            if (g != null) g.SoltarAgarre();
+            if (!libre)
+            {
+                GestorJuego.Encerrar();
+                return;
+            }
+            tiempoAturdimiento = 0f;
+            Aturdido = false;
+            AccionDisponible = "";
+        }
+
         void LateUpdate()
         {
             ColocarSujeto();
@@ -167,6 +236,11 @@ namespace ChristmasGear.Juego
             if (!GestorJuego.PermiteControl) return;
             float dt = Time.deltaTime;
             if (TiempoDano > 0f) TiempoDano -= dt;
+            if (Agarrado)
+            {
+                ActualizarForcejeo(dt);
+                return;
+            }
             ActualizarAturdimiento(dt);
             if (Aturdido) return;
             BuscarCercanos();
@@ -223,7 +297,7 @@ namespace ChristmasGear.Juego
 
         public void Mover(Vector2 entrada, bool correr, float dt)
         {
-            if (Aturdido) return;
+            if (Aturdido || Agarrado) return;
             var cam = Camera.main;
             float yaw = cam != null ? cam.transform.eulerAngles.y : 0f;
             Vector3 dir = retencion.Actualizar(entrada, yaw);
@@ -359,7 +433,7 @@ namespace ChristmasGear.Juego
         /// Tecla E fuera de la radio. Pública para las pruebas.
         public void Accion()
         {
-            if (Sujeto != null || Aturdido) return;
+            if (Sujeto != null || Aturdido || Agarrado) return;
             if (!ConCaja)
             {
                 // E actúa sobre el mismo guardia que nombra el aviso. Si es un caído con taser, la primera E
@@ -411,7 +485,7 @@ namespace ChristmasGear.Juego
         /// Puñetazo, cruzado y patada. El tercero seguido derriba. Contra un guardia alertado de frente, rebota.
         public ResultadoGolpe Golpear()
         {
-            if (SinControl || Sujeto != null || ConCaja || Aturdido || enfriamientoGolpe > 0f) return ResultadoGolpe.Nada;
+            if (SinControl || Sujeto != null || ConCaja || Aturdido || Agarrado || enfriamientoGolpe > 0f) return ResultadoGolpe.Nada;
             enfriamientoGolpe = IntervaloGolpe;
             var g = GuardiaAlFrente();
             if (g == null)
@@ -445,7 +519,7 @@ namespace ChristmasGear.Juego
         /// Sujeta por la espalda a un guardia o toma un cuerpo para arrastrarlo. Dorian queda de pie.
         public bool Sujetar()
         {
-            if (Sujeto != null || ConCaja || SinControl || Aturdido) return false;
+            if (Sujeto != null || ConCaja || SinControl || Aturdido || Agarrado) return false;
             var g = GuardiaParaSujetar();
             if (g == null) return false;
             if (Postura != Postura.DePie && !CambiarPostura(Postura.DePie)) return false;
@@ -500,7 +574,7 @@ namespace ChristmasGear.Juego
         /// Dispara en línea recta hasta 6 m: el primer guardia que alcanza cae inconsciente. El arma queda inútil.
         public bool DispararTaser()
         {
-            if (Taser.Tiros == 0 || Sujeto != null || ConCaja || SinControl || Aturdido) return false;
+            if (Taser.Tiros == 0 || Sujeto != null || ConCaja || SinControl || Aturdido || Agarrado) return false;
             Taser.Disparar();
 
             Vector3 origen = transform.position + Vector3.up * 1.0f + transform.forward * 0.25f;
@@ -572,7 +646,7 @@ namespace ChristmasGear.Juego
         /// Pregunta al guardia sujetado dónde está Santa. La primera vez responde con la pista y el radar marca la meta.
         public bool Interrogar()
         {
-            if (Sujeto == null || Sujecion.ConCuerpo || Sujeto.Cerebro.Caido || Aturdido) return false;
+            if (Sujeto == null || Sujecion.ConCuerpo || Sujeto.Cerebro.Caido || Aturdido || Agarrado) return false;
             if (Interrogatorio != null && !Interrogatorio.Terminada) return false;
             GuardiaInterrogado = Sujeto;
             Interrogatorio = new LineaEscrita("Guardia", Sujeto.Interrogado ? Guardia.LineaYaDijo : Guardia.LineaSanta);
@@ -716,7 +790,7 @@ namespace ChristmasGear.Juego
         /// Se pone la caja encima: pasa a agachado y su modelo queda oculto bajo la caja.
         public bool PonerseCaja()
         {
-            if (!TieneCaja || ConCaja || Sujeto != null) return false;
+            if (!TieneCaja || ConCaja || Sujeto != null || Aturdido || Agarrado) return false;
             if (Postura != Postura.Agachado && !CambiarPostura(Postura.Agachado)) return false;
             vistoConCaja = Guardia.AlgunoVeAlJugador();
             EnCobertura = false;
@@ -769,7 +843,7 @@ namespace ChristmasGear.Juego
 
         public bool Lanzar()
         {
-            if (BolasNieve <= 0 || Escondido || ConCaja || Sujeto != null || Aturdido) return false;
+            if (BolasNieve <= 0 || Escondido || ConCaja || Sujeto != null || Aturdido || Agarrado) return false;
             BolasNieve--;
             Vector3 frente = transform.forward;
             Vector3 inicio = transform.position + Vector3.up * 1.05f + frente * 0.45f;
