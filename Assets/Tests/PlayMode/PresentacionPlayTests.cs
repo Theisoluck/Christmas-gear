@@ -234,5 +234,72 @@ namespace ChristmasGear.Tests
             Object.Destroy(techo);
             Object.Destroy(poste);
         }
+
+        [UnityTest]
+        public IEnumerator Dorian_TieneCuerpoContinuo()
+        {
+            var j = FabricaPersonajes.CrearJugador(Vector3.zero);
+            j.LeerTeclado = false;
+            yield return null;
+            var smrs = j.GetComponentsInChildren<SkinnedMeshRenderer>();
+            Assert.AreEqual(1, smrs.Length);
+            var smr = smrs[0];
+            Assert.AreEqual(PoseCuerpo.Cantidad, smr.bones.Length);
+            Assert.Greater(smr.sharedMesh.vertexCount, 0);
+        }
+
+        [UnityTest]
+        public IEnumerator Guardia_TieneCuerpoContinuo()
+        {
+            var g = FabricaPersonajes.CrearGuardia(Vector3.zero, 0f);
+            yield return null;
+            var smrs = g.GetComponentsInChildren<SkinnedMeshRenderer>();
+            Assert.AreEqual(1, smrs.Length);
+            Assert.AreEqual(PoseCuerpo.Cantidad, smrs[0].bones.Length);
+            Assert.Greater(smrs[0].sharedMesh.vertexCount, 0);
+            Assert.IsNotNull(g.transform.Find("Visual/Modelo/Cuerpo/BrazoDer/CodoDer/Taser"));
+            Assert.IsNotNull(g.transform.Find("Visual/Modelo/Cuerpo/BrazoDer/CodoDer/Chispa"));
+        }
+
+        [UnityTest]
+        public IEnumerator Dorian_ConservaTaserMano()
+        {
+            var j = FabricaPersonajes.CrearJugador(Vector3.zero);
+            j.LeerTeclado = false;
+            yield return null;
+            Assert.IsNotNull(j.transform.Find("Visual/Modelo/Cuerpo/BrazoDer/CodoDer/TaserMano"));
+        }
+
+        [UnityTest]
+        public IEnumerator CuerpoSeDoblaConLaRodilla()
+        {
+            var j = FabricaPersonajes.CrearJugador(Vector3.zero);
+            j.LeerTeclado = false;
+            yield return null;
+            var smr = j.GetComponentInChildren<SkinnedMeshRenderer>();
+            Bounds antes = smr.bounds;
+            var rodilla = j.GetComponent<AnimadorPiezas>().Hueso(Articulacion.RodillaIzq);
+            rodilla.localRotation = Quaternion.Euler(60f, 0f, 0f);
+            yield return null;
+            Bounds despues = smr.bounds;
+            Assert.That(Mathf.Abs(antes.min.y - despues.min.y), Is.GreaterThan(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator Preso_TieneCuerpoContinuo_YPoseAbatido()
+        {
+            var preso = FabricaPersonajes.CrearPreso(Vector3.zero, 0f, Color.gray);
+            yield return null;
+            var smr = preso.GetComponentInChildren<SkinnedMeshRenderer>();
+            Assert.IsNotNull(smr);
+            Assert.AreEqual(PoseCuerpo.Cantidad, smr.bones.Length);
+            Assert.Greater(smr.sharedMesh.vertexCount, 0);
+            var anim = preso.GetComponent<AnimadorPiezas>();
+            var cabeza = anim.Hueso(Articulacion.Cabeza);
+            float x = cabeza.localEulerAngles.x;
+            if (x > 180f) x -= 360f;
+            Assert.Greater(x, 10f);
+            Object.Destroy(preso);
+        }
     }
 }

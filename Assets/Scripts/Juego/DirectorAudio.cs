@@ -37,6 +37,7 @@ namespace ChristmasGear.Juego
         public AudioClip ClipEstatica { get; private set; }
         public AudioClip ClipChasquido { get; private set; }
         public AudioClip ClipPitido { get; private set; }
+        public AudioClip ClipReja { get; private set; }
         /// Cuántos pitidos de diálogo sonaron desde que se creó el director (lo usan las pruebas).
         public int PitidosEmitidos { get; private set; }
         public bool VozSonando => vozRadio != null && vozRadio.isPlaying;
@@ -67,6 +68,7 @@ namespace ChristmasGear.Juego
             ClipEstatica = Clip("Estatica", Sintetizador.Estatica());
             ClipChasquido = Clip("Chasquido", Sintetizador.Chasquido());
             ClipPitido = Clip("Pitido", Sintetizador.Pitido(TonoBasePitido));
+            ClipReja = Clip("Reja", Sintetizador.Reja());
 
             efectos = gameObject.AddComponent<AudioSource>();
             efectos.playOnAwake = false;

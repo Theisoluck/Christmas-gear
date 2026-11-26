@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChristmasGear.Juego;
+using ChristmasGear.Nucleo;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -558,6 +559,7 @@ namespace ChristmasGear.EditorTools
             interfaz.FuenteMono = AssetDatabase.LoadAssetAtPath<Font>(RutaMono);
             gestorGo.AddComponent<Radar>();
             gestorGo.AddComponent<DirectorAudio>();
+            CrearCelda();
 
             // Recorrido de referencia hasta la puerta de la base. El radar no lo dibuja: solo marca su último punto como meta
             // y lo usa para saber qué parte del nivel abarcar.
@@ -670,6 +672,88 @@ namespace ChristmasGear.EditorTools
             director.Opacos = opacos.ToArray();
             director.Transparentes = opacos.ConvertAll(Paleta.Transparente).ToArray();
             camGo.transform.SetPositionAndRotation(new Vector3(0f, 9.5f, -4f), Quaternion.Euler(57f, 0f, 0f));
+        }
+
+        static void CrearCelda()
+        {
+            var raiz = new GameObject("Celda").transform;
+            raiz.position = new Vector3(0f, -20f, 0f);
+
+            // Cuarto de piedra.
+            SueloCelda(raiz, "Suelo", new Vector3(0f, -0.1f, 0f), new Vector3(4f, 0.2f, 4f), Concreto);
+            SueloCelda(raiz, "ParedFondo", new Vector3(0f, 1.2f, 2f), new Vector3(4f, 2.6f, 0.2f), Concreto);
+            SueloCelda(raiz, "ParedIzq", new Vector3(-2f, 1.2f, 0f), new Vector3(0.2f, 2.6f, 4f), Concreto);
+            SueloCelda(raiz, "ParedDer", new Vector3(2f, 1.2f, 0f), new Vector3(0.2f, 2.6f, 4f), Concreto);
+            SueloCelda(raiz, "Techo", new Vector3(0f, 2.5f, 0f), new Vector3(4f, 0.2f, 4f), Concreto);
+            SueloCelda(raiz, "Banco", new Vector3(0f, 0.25f, 1.2f), new Vector3(2.6f, 0.5f, 0.7f), Madera);
+
+            var reja = new GameObject("Reja").transform;
+            reja.SetParent(raiz, false);
+            reja.localPosition = new Vector3(0f, 1.1f, -1.9f);
+            for (int i = -4; i <= 4; i++)
+            {
+                var barra = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                barra.name = "Barra";
+                barra.transform.SetParent(reja, false);
+                barra.transform.localPosition = new Vector3(i * 0.22f, 0f, 0f);
+                barra.transform.localScale = new Vector3(0.08f, 1.2f, 0.08f);
+                barra.GetComponent<Renderer>().sharedMaterial = Paleta.Mat(Metal, Patron.Metal);
+                barra.isStatic = false;
+                Object.DestroyImmediate(barra.GetComponent<Collider>());
+            }
+
+            var interior = new GameObject("Interior").transform;
+            interior.SetParent(raiz, false);
+            interior.localPosition = new Vector3(0f, 0f, 0.2f);
+
+            var camGo = new GameObject("CamaraCelda");
+            camGo.transform.SetParent(raiz, false);
+            camGo.transform.localPosition = new Vector3(0f, 1.3f, -1.2f);
+            camGo.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.enabled = false;
+            cam.depth = 10;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.05f, 0.04f, 0.04f);
+            camGo.AddComponent<UniversalAdditionalCameraData>();
+            camGo.SetActive(false);
+
+            var luzGo = new GameObject("LuzCelda");
+            luzGo.transform.SetParent(raiz, false);
+            luzGo.transform.localPosition = new Vector3(0f, 2.1f, 0f);
+            var luz = luzGo.AddComponent<Light>();
+            luz.type = LightType.Point;
+            luz.range = 6f;
+            luz.intensity = 1.4f;
+            luz.color = new Color(1f, 0.85f, 0.65f);
+            luz.shadows = LightShadows.None;
+
+            Color[] trajes = { new Color(0.45f, 0.55f, 0.4f), new Color(0.5f, 0.45f, 0.35f), new Color(0.35f, 0.4f, 0.5f) };
+            var cabezas = new List<Transform>();
+            for (int i = 0; i < 3; i++)
+            {
+                var preso = FabricaPersonajes.CrearPreso(raiz.position + new Vector3(-0.9f + i * 0.9f, 0f, 1.1f), 180f, trajes[i]);
+                preso.transform.SetParent(raiz, true);
+                var anim = preso.GetComponent<AnimadorPiezas>();
+                if (anim != null) cabezas.Add(anim.Hueso(Articulacion.Cabeza));
+            }
+
+            var celda = raiz.gameObject.AddComponent<Celda>();
+            celda.Interior = interior;
+            celda.Camara = cam;
+            celda.Reja = reja;
+            celda.CabezasPresos = cabezas.ToArray();
+        }
+
+        static void SueloCelda(Transform padre, string nombre, Vector3 localPos, Vector3 tam, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = nombre;
+            go.transform.SetParent(padre, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = tam;
+            go.GetComponent<Renderer>().sharedMaterial = Paleta.Mat(color, PatronDe(color), Mathf.Max(tam.x, tam.z) / 2.5f);
+            go.isStatic = true;
         }
 
         /// Imagen de baja resolución sin suavizado, como en la época de PS1.

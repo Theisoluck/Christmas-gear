@@ -164,14 +164,38 @@ namespace ChristmasGear.Nucleo
             return Normalizar(m);
         }
 
+        /// Reja que cae y se cierra con cerrojo.
+        public static float[] Reja()
+        {
+            var rng = new System.Random(71);
+            int n = (int)(Frecuencia * 0.55f);
+            var m = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float golpe = Mathf.Sin(DosPi * 90f * t) * Mathf.Exp(-t * 14f)
+                    + Mathf.Sin(DosPi * 180f * t) * Mathf.Exp(-t * 22f) * 0.4f;
+                float env = t < 0.005f ? t / 0.005f : Mathf.Exp(-(t - 0.005f) / 0.08f);
+                float cerrojo = 0f;
+                if (t > 0.35f)
+                {
+                    float tc = t - 0.35f;
+                    cerrojo = (Mathf.Sin(DosPi * 140f * tc) + ruido * 0.25f) * Mathf.Exp(-tc * 28f) * 0.8f;
+                }
+                m[i] = golpe * env * 0.8f + cerrojo;
+            }
+            return Normalizar(m, 0.85f);
+        }
+
         static float Cuadrado(float x) => x * x;
 
-        static float[] Normalizar(float[] m)
+        static float[] Normalizar(float[] m, float pico = Pico)
         {
             float max = 0f;
             foreach (var s in m) max = Mathf.Max(max, Mathf.Abs(s));
             if (max <= 0f) return m;
-            float k = Pico / max;
+            float k = pico / max;
             for (int i = 0; i < m.Length; i++) m[i] *= k;
             return m;
         }
