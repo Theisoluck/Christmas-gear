@@ -8,6 +8,8 @@ namespace ChristmasGear.Juego
     {
         const float Ancho = 640f, Alto = 360f;
         public string Titulo = "Christmas Gear";
+        /// Subtítulo de la pantalla de título. Lo cambia el constructor de cada nivel.
+        public string Nivel = "NIVEL 1: EL BOSQUE";
 
         /// Barlow Condensed para títulos, menús, instrucciones y avisos. La asigna ConstructorNivel.
         public Font FuenteTitulos;
@@ -81,7 +83,7 @@ namespace ChristmasGear.Juego
             {
                 Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0.02f, 0.03f, 0.06f, 0.85f));
                 Etiqueta(new Rect(0, 100, anchoVirtual, 50), Titulo.ToUpperInvariant(), titulo, new Color(0.9f, 0.95f, 1f));
-                Etiqueta(new Rect(0, 150, anchoVirtual, 24), "NIVEL 1: EL BOSQUE", encabezado, new Color(0.7f, 0.8f, 0.9f));
+                Etiqueta(new Rect(0, 150, anchoVirtual, 24), Nivel, encabezado, new Color(0.7f, 0.8f, 0.9f));
                 Etiqueta(new Rect(0, 230, anchoVirtual, 20), "ENTER: JUGAR      ESC: SALIR", centro, Color.white);
                 Etiqueta(new Rect(0, 282, anchoVirtual, 60),
                     "WASD mover   Shift correr   C agacharse   Z arrastrarse   Q cobertura o soltar\n" +
@@ -119,10 +121,11 @@ namespace ChristmasGear.Juego
                     Etiqueta(new Rect(0, 210, anchoVirtual, 20), "ENTER: REINTENTAR      ESC: SALIR", centro, Color.white);
                     break;
                 case EstadoJuego.Fin:
+                    bool siguiente = gestor != null && !string.IsNullOrEmpty(gestor.SiguienteEscena);
                     Caja(new Rect(0, 0, anchoVirtual, Alto), new Color(0f, 0f, 0f, 0.8f));
                     Etiqueta(new Rect(0, 120, anchoVirtual, 40), "FIN DE LA DEMO", titulo, Color.white);
-                    Etiqueta(new Rect(0, 170, anchoVirtual, 20), "Dorian llegó a la entrada de la base.", centro, new Color(0.8f, 0.8f, 0.8f));
-                    Etiqueta(new Rect(0, 230, anchoVirtual, 20), "Enter: Volver al título", centro, Color.white);
+                    Etiqueta(new Rect(0, 170, anchoVirtual, 20), siguiente ? "Dorian llegó a la fábrica." : "Dorian llegó a la entrada de la base.", centro, new Color(0.8f, 0.8f, 0.8f));
+                    Etiqueta(new Rect(0, 230, anchoVirtual, 20), siguiente ? "Enter: Continuar a la fábrica" : "Enter: Volver al título", centro, Color.white);
                     break;
             }
         }
@@ -183,6 +186,17 @@ namespace ChristmasGear.Juego
                 string t = $"{(alerta ? "ALERTA" : "EVASIÓN")}  {DirectorAlerta.Instancia.Restante:0.0}";
                 Caja(new Rect(anchoVirtual * 0.5f - 90, 10, 180, 26), alerta ? new Color(0.6f, 0f, 0f, 0.8f) : new Color(0.6f, 0.35f, 0f, 0.8f));
                 Etiqueta(new Rect(anchoVirtual * 0.5f - 90, 10, 180, 26), t, encabezado, Color.white);
+            }
+
+            var mision = ControlMisionFabrica.Instancia;
+            if (mision == null) return;
+            if (mision.Mision.Etapa != EtapaFabrica.Completada)
+                Etiqueta(new Rect(0, 38, anchoVirtual, 16), "OBJETIVO: " + mision.Mision.Objetivo.ToUpperInvariant(),
+                    pequeno, new Color(1f, 0.88f, 0.55f));
+            if (!string.IsNullOrEmpty(mision.Aviso) && Time.unscaledTime < mision.AvisoHasta)
+            {
+                Caja(new Rect(anchoVirtual * 0.5f - 170, 60, 340, 24), new Color(0f, 0f, 0f, 0.8f));
+                Etiqueta(new Rect(anchoVirtual * 0.5f - 170, 60, 340, 24), mision.Aviso, centro, Color.white);
             }
         }
 

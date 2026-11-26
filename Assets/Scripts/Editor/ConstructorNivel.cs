@@ -559,6 +559,7 @@ namespace ChristmasGear.EditorTools
             interfaz.FuenteMono = AssetDatabase.LoadAssetAtPath<Font>(RutaMono);
             gestorGo.AddComponent<Radar>();
             gestorGo.AddComponent<DirectorAudio>();
+            gestor.SiguienteEscena = "Fabrica";
             CrearCelda();
 
             // Recorrido de referencia hasta la puerta de la base. El radar no lo dibuja: solo marca su último punto como meta

@@ -1,0 +1,444 @@
+using System.Collections.Generic;
+using ChristmasGear.Juego;
+using ChristmasGear.Nucleo;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace ChristmasGear.EditorTools
+{
+    /// Genera la fábrica navideña. Menú: Christmas Gear > Construir fábrica.
+    /// Como el bosque, la escena es un artefacto: se edita este script y se reconstruye.
+    public static class ConstructorFabrica
+    {
+        public const string RutaEscena = "Assets/Scenes/Fabrica.unity";
+        const string RutaNavMesh = "Assets/Scenes/Fabrica_NavMesh.asset";
+        public const string RutaTitulos = "Assets/Art/Fuentes/BarlowCondensed-SemiBold.ttf";
+        public const string RutaMono = "Assets/Art/Fuentes/ShareTechMono-Regular.ttf";
+
+        static readonly Color SueloColor = new Color(0.26f, 0.28f, 0.32f);
+        static readonly Color Concreto = new Color(0.36f, 0.38f, 0.42f);
+        static readonly Color Acero = new Color(0.34f, 0.37f, 0.42f);
+        static readonly Color Oxido = new Color(0.45f, 0.24f, 0.16f);
+        static readonly Color Amarillo = new Color(0.85f, 0.62f, 0.12f);
+        static readonly Color Rojo = new Color(0.7f, 0.14f, 0.12f);
+        static readonly Color Verde = new Color(0.12f, 0.42f, 0.26f);
+        static readonly Color Nieve = new Color(0.86f, 0.89f, 0.94f);
+        static readonly Color Madera = new Color(0.45f, 0.3f, 0.18f);
+        static readonly Color Cristal = new Color(0.18f, 0.38f, 0.46f);
+        static readonly Color Negro = new Color(0.1f, 0.11f, 0.13f);
+
+        static Transform nivel;
+
+        [MenuItem("Christmas Gear/Construir fábrica")]
+        public static void Construir()
+        {
+            var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            nivel = new GameObject("Nivel").transform;
+
+            Ambiente();
+            Terreno();
+            Muelle();
+            Linea();
+            Almacen();
+            Arena();
+            Salida();
+            Decoracion();
+
+            var superficie = nivel.gameObject.AddComponent<NavMeshSurface>();
+            superficie.collectObjects = CollectObjects.Children;
+            superficie.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            superficie.BuildNavMesh();
+            GuardarNavMesh(superficie);
+
+            Personajes();
+            Logica();
+            Camaras();
+
+            EditorSceneManager.SaveScene(escena, RutaEscena);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ConstructorNivel.RutaEscena, true),
+                new EditorBuildSettingsScene(RutaEscena, true)
+            };
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ChristmasGear] Fábrica construida en " + RutaEscena);
+        }
+
+        static void GuardarNavMesh(NavMeshSurface superficie)
+        {
+            if (superficie.navMeshData == null) return;
+            AssetDatabase.DeleteAsset(RutaNavMesh);
+            AssetDatabase.CreateAsset(superficie.navMeshData, RutaNavMesh);
+        }
+
+        // ---------- utilidades ----------
+
+        static Patron PatronDe(Color c)
+        {
+            if (c == Nieve) return Patron.Nieve;
+            if (c == SueloColor || c == Concreto) return Patron.Roca;
+            if (c == Madera) return Patron.Madera;
+            if (c == Acero || c == Oxido || c == Cristal || c == Negro) return Patron.Metal;
+            return Patron.Liso;
+        }
+
+        static GameObject Bloque(string nombre, Vector3 centro, Vector3 tam, Color color, bool cobertura = false, float yaw = 0f)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = nombre;
+            go.transform.SetParent(nivel, false);
+            go.transform.position = centro;
+            go.transform.localScale = tam;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.GetComponent<Renderer>().sharedMaterial = Paleta.Mat(color, PatronDe(color), Mathf.Max(tam.x, tam.z) / 2.5f);
+            go.isStatic = true;
+            if (cobertura) go.AddComponent<Cobertura>();
+            return go;
+        }
+
+        /// Bloque apoyado en el suelo: pos es el centro de la base.
+        static GameObject Suelo(string nombre, Vector3 pos, Vector3 tam, Color color, bool cobertura = false, float yaw = 0f)
+            => Bloque(nombre, pos + Vector3.up * (tam.y * 0.5f), tam, color, cobertura, yaw);
+
+        /// Muro transversal (parado en z) con hueco entre x0 y x1.
+        static void MuroZ(float z, float x0, float x1, float alto = 4f)
+            => Suelo("Muro", new Vector3((x0 + x1) * 0.5f, 0f, z), new Vector3(x1 - x0, alto, 0.6f), Concreto);
+
+        /// Muro longitudinal (parado en x).
+        static void MuroX(float x, float z0, float z1, float alto = 4f)
+            => Suelo("Muro", new Vector3(x, 0f, (z0 + z1) * 0.5f), new Vector3(0.6f, alto, z1 - z0), Concreto);
+
+        static GameObject Volumen(string nombre, Vector3 centro, Vector3 tam)
+        {
+            var go = new GameObject(nombre);
+            go.transform.SetParent(nivel, false);
+            go.transform.position = centro;
+            var caja = go.AddComponent<BoxCollider>();
+            caja.isTrigger = true;
+            caja.size = tam;
+            return go;
+        }
+
+        static void Lampara(float x, float y, float z, Color color, float intensidad = 1.4f, float rango = 9f)
+        {
+            var go = new GameObject("Lampara");
+            go.transform.SetParent(nivel, false);
+            go.transform.position = new Vector3(x, y, z);
+            var luz = go.AddComponent<Light>();
+            luz.type = LightType.Point;
+            luz.color = color;
+            luz.intensity = intensidad;
+            luz.range = rango;
+            luz.shadows = LightShadows.None;
+            FabricaPersonajes.Pieza(PrimitiveType.Cube, go.transform, new Vector3(0f, 0.15f, 0f),
+                new Vector3(0.7f, 0.2f, 0.7f), Amarillo);
+        }
+
+        static void Cinta(float x, float z0, float z1)
+        {
+            Suelo("Cinta", new Vector3(x, 0f, (z0 + z1) * 0.5f), new Vector3(2.2f, 0.9f, z1 - z0), Negro, true);
+            for (float z = z0 + 2f; z < z1; z += 4f)
+                Bloque("Bulto", new Vector3(x, 1.05f, z), new Vector3(1.1f, 0.5f, 1.1f), Madera, yaw: 12f);
+        }
+
+        static void Estanteria(float x, float z, float yaw = 0f)
+        {
+            Suelo("Estanteria", new Vector3(x, 0f, z), new Vector3(1.4f, 2.6f, 5f), Acero, true, yaw);
+            for (int i = -1; i <= 1; i++)
+                Bloque("CajaAlmacen", new Vector3(x, 1f + (i + 1) * 0.7f, z), new Vector3(1.1f, 0.5f, 0.9f), Madera, yaw: yaw);
+        }
+
+        static void Regalo(float x, float z, Color color)
+        {
+            Suelo("Regalo", new Vector3(x, 0f, z), new Vector3(0.9f, 0.8f, 0.9f), color, true, 15f);
+            Bloque("Lazo", new Vector3(x, 0.85f, z), new Vector3(0.16f, 0.12f, 0.95f), Nieve, yaw: 15f);
+        }
+
+        static void Pino(float x, float z)
+        {
+            var raiz = new GameObject("PinoFabrica").transform;
+            raiz.SetParent(nivel, false);
+            raiz.position = new Vector3(x, 0f, z);
+            raiz.gameObject.isStatic = true;
+            FabricaPersonajes.Pieza(PrimitiveType.Cylinder, raiz, new Vector3(0f, 0.6f, 0f),
+                new Vector3(0.25f, 0.6f, 0.25f), Madera, patron: Patron.Corteza);
+            for (int i = 0; i < 2; i++)
+                FabricaPersonajes.Pieza(PrimitiveType.Cube, raiz, new Vector3(0f, 1.3f + i * 0.8f, 0f),
+                    new Vector3(1.5f - i * 0.5f, 0.9f, 1.5f - i * 0.5f), i == 1 ? Nieve : Verde,
+                    new Vector3(0f, i * 25f, 0f), i == 1 ? Patron.Nieve : Patron.Follaje);
+        }
+
+        static DisparadorRadio Llamada(DisparadorRadio d, string estacion, float frecuencia, string[] lineas)
+        {
+            d.Estacion = estacion;
+            d.Frecuencia = frecuencia;
+            d.Lineas = lineas;
+            return d;
+        }
+
+        static void Zona(string nombre, Vector3 centro, Vector3 tam, ModoCamara modo, Vector3 rot,
+            Vector3 posicion, float fov, int prioridad = 0)
+        {
+            var z = Volumen(nombre, centro, tam).AddComponent<ZonaCamara>();
+            z.Modo = modo;
+            z.Rotacion = rot;
+            z.Posicion = posicion;
+            z.CampoVision = fov;
+            z.Prioridad = prioridad;
+        }
+
+        // ---------- escenario ----------
+
+        static void Ambiente()
+        {
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.28f, 0.31f, 0.38f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.24f, 0.27f, 0.33f);
+            RenderSettings.fogStartDistance = 18f;
+            RenderSettings.fogEndDistance = 60f;
+            RenderSettings.skybox = null;
+
+            var sol = new GameObject("LuzFabrica").AddComponent<Light>();
+            sol.type = LightType.Directional;
+            sol.intensity = 0.55f;
+            sol.color = new Color(0.8f, 0.86f, 1f);
+            sol.shadows = LightShadows.Hard;
+            sol.transform.rotation = Quaternion.Euler(48f, -25f, 0f);
+        }
+
+        static void Terreno()
+        {
+            Suelo("SueloFabrica", new Vector3(0f, -0.5f, 110f), new Vector3(30f, 1f, 235f), SueloColor);
+            MuroX(-15f, -7f, 227f);
+            MuroX(15f, -7f, 227f);
+            MuroZ(-7f, -15f, 15f);
+            MuroZ(227f, -15f, 15f);
+        }
+
+        static void Muelle()
+        {
+            // Exterior nevado, camiones y contenedores. La puerta principal queda al centro.
+            Suelo("Muelle", new Vector3(0f, 0f, 6f), new Vector3(26f, 0.35f, 16f), Nieve);
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? -10f : 10f;
+                Suelo("Camion", new Vector3(x, 0f, 10f + i * 9f), new Vector3(4f, 2.2f, 7f), Oxido, true);
+                Bloque("Cabina", new Vector3(x, 2.5f, 7f + i * 9f), new Vector3(3.6f, 1.4f, 2f), Cristal);
+                Suelo("Contenedor", new Vector3(x, 0f, 28f + i * 3f), new Vector3(3.5f, 2.6f, 7f), i == 0 ? Verde : Rojo, true);
+            }
+            Suelo("CasetaVigilancia", new Vector3(12f, 0f, 30f), new Vector3(4f, 2.8f, 4f), Acero, true);
+            Bloque("VentanaCaseta", new Vector3(9.9f, 1.8f, 30f), new Vector3(0.2f, 1f, 2.4f), Cristal);
+            MuroZ(38f, -15f, -4f);
+            MuroZ(38f, 4f, 15f);
+            Bloque("DintelMuelle", new Vector3(0f, 3.6f, 38f), new Vector3(8f, 0.8f, 0.6f), Acero);
+            Suelo("CajaMuelle", new Vector3(-6f, 0f, 22f), new Vector3(2f, 1.2f, 2f), Madera, true);
+            Suelo("CajaMuelle", new Vector3(6f, 0f, 33f), new Vector3(2f, 1.4f, 2f), Madera, true);
+            Pino(-12f, 4f);
+            Pino(12f, 2f);
+            Volumen("EtapaAcceso", new Vector3(0f, 1.5f, 40f), new Vector3(8f, 3f, 3f))
+                .AddComponent<DisparadorEtapaFabrica>().Desde = EtapaFabrica.Acceso;
+            Lampara(-9f, 3.4f, 34f, new Color(1f, 0.78f, 0.5f));
+            Lampara(9f, 3.4f, 20f, new Color(1f, 0.78f, 0.5f));
+        }
+
+        static void Linea()
+        {
+            // Dos recorridos: las cintas al centro y el pasillo de mantenimiento a los lados.
+            Cinta(-6f, 44f, 86f);
+            Cinta(6f, 48f, 88f);
+            for (float z = 46f; z <= 84f; z += 12f)
+            {
+                Suelo("Maquina", new Vector3(-12f, 0f, z), new Vector3(3.5f, 2.4f, 4f), Acero, true);
+                Suelo("Maquina", new Vector3(12f, 0f, z + 4f), new Vector3(3.5f, 2.4f, 4f), Acero, true);
+            }
+            Suelo("Armario", new Vector3(-10f, 0f, 74f), new Vector3(2f, 2.2f, 3f), Oxido, true);
+            Suelo("CajaLinea", new Vector3(2f, 0f, 58f), new Vector3(1.8f, 1.2f, 1.8f), Madera, true);
+            Suelo("CajaLinea", new Vector3(-2f, 0f, 80f), new Vector3(1.8f, 1.2f, 1.8f), Madera, true);
+            MuroZ(90f, -15f, 2f);
+            MuroZ(90f, 7f, 15f);
+            Bloque("DintelLinea", new Vector3(4.5f, 3.6f, 90f), new Vector3(5f, 0.8f, 0.6f), Amarillo);
+            var disparador = Volumen("EtapaInfiltracion", new Vector3(4.5f, 1.5f, 90f), new Vector3(5f, 3f, 3f))
+                .AddComponent<DisparadorEtapaFabrica>();
+            disparador.Desde = EtapaFabrica.Infiltracion;
+            disparador.Mensaje = "Zona de armamento al norte";
+            Lampara(0f, 4.2f, 52f, new Color(0.7f, 0.85f, 1f));
+            Lampara(0f, 4.2f, 78f, new Color(0.7f, 0.85f, 1f));
+        }
+
+        static void Almacen()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Estanteria(-11f, 96f + i * 8f);
+                Estanteria(11f, 96f + i * 8f);
+            }
+            Suelo("Terminal", new Vector3(-6f, 0f, 120f), new Vector3(2f, 1.4f, 1.2f), Cristal, true);
+            Bloque("PantallaTerminal", new Vector3(-6f, 1.9f, 120f), new Vector3(1.6f, 1f, 0.15f), Verde);
+            Suelo("MesaAlmacen", new Vector3(6f, 0f, 122f), new Vector3(3f, 1f, 1.6f), Madera, true);
+            for (int i = 0; i < 3; i++) Regalo(2f + i * 1.6f, 104f, i == 1 ? Rojo : Verde);
+            MuroZ(130f, -15f, -6f);
+            MuroZ(130f, 0f, 15f);
+            Bloque("DintelAlmacen", new Vector3(-3f, 3.6f, 130f), new Vector3(6f, 0.8f, 0.6f), Rojo);
+            var disparador = Volumen("EtapaAlmacen", new Vector3(-3f, 1.5f, 130f), new Vector3(6f, 3f, 3f))
+                .AddComponent<DisparadorEtapaFabrica>();
+            disparador.Desde = EtapaFabrica.Almacen;
+            disparador.Mensaje = "Zona de producción. Algo grande se mueve ahí";
+            Lampara(-3f, 4.2f, 108f, new Color(1f, 0.6f, 0.45f));
+            Lampara(7f, 4.2f, 124f, new Color(1f, 0.6f, 0.45f));
+        }
+
+        static void Arena()
+        {
+            // Pilar esquinado y cintas de desecho: cobertura para esquivar al jefe.
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i % 2 == 0 ? -8f : 8f;
+                float z = 145f + (i / 2) * 22f;
+                Suelo("Pilar", new Vector3(x, 0f, z), new Vector3(1.8f, 4.2f, 1.8f), Acero, true);
+            }
+            Suelo("MaquinaArena", new Vector3(0f, 0f, 148f), new Vector3(4f, 1.6f, 2.4f), Oxido, true);
+            Suelo("MaquinaArena", new Vector3(-4f, 0f, 170f), new Vector3(3f, 2f, 3f), Acero, true);
+            Suelo("CajaArena", new Vector3(5f, 0f, 158f), new Vector3(2f, 1.4f, 2f), Madera, true);
+            MuroZ(180f, -15f, 4f);
+            MuroZ(180f, 10f, 15f);
+            Bloque("DintelArena", new Vector3(7f, 3.6f, 180f), new Vector3(6f, 0.8f, 0.6f), Amarillo);
+            Lampara(0f, 5.5f, 155f, new Color(1f, 0.5f, 0.35f), 2f, 12f);
+            Lampara(0f, 5.5f, 172f, new Color(1f, 0.5f, 0.35f), 2f, 12f);
+        }
+
+        static void Salida()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                Suelo("Escritorio", new Vector3(-11f, 0f, 190f + i * 9f), new Vector3(2.6f, 1f, 1.4f), Madera, true);
+                Bloque("Conducto", new Vector3(0f, 4.2f, 190f + i * 10f), new Vector3(4f, 0.6f, 0.6f), Acero);
+            }
+            Suelo("PanelSalida", new Vector3(11f, 0f, 210f), new Vector3(1f, 1.8f, 1.2f), Negro, true);
+            Bloque("LuzPanel", new Vector3(10.4f, 1.4f, 210f), new Vector3(0.12f, 0.4f, 0.5f), Rojo);
+            Bloque("SenalSalida", new Vector3(7f, 3f, 224f), new Vector3(3f, 0.8f, 0.2f), Verde);
+            Volumen("MetaFabrica", new Vector3(7f, 1f, 222f), new Vector3(4f, 2f, 2f)).AddComponent<MetaFabrica>();
+            Lampara(7f, 4f, 205f, new Color(0.6f, 1f, 0.7f));
+        }
+
+        static void Decoracion()
+        {
+            // Guirnaldas y letreros: la navidad es decoración industrial, no un tono alegre.
+            for (float z = 12f; z < 220f; z += 16f)
+            {
+                Color c = Mathf.FloorToInt(z / 16f) % 2 == 0 ? Rojo : Verde;
+                Bloque("Guirnalda", new Vector3(-14.4f, 3.2f, z), new Vector3(0.2f, 0.2f, 3f), c);
+                Bloque("Guirnalda", new Vector3(14.4f, 3.2f, z + 8f), new Vector3(0.2f, 0.2f, 3f), c);
+            }
+            Bloque("LetreroMuelle", new Vector3(0f, 3.15f, 37.6f), new Vector3(5f, 0.6f, 0.12f), Amarillo);
+            Bloque("LetreroAlmacen", new Vector3(-3f, 3.15f, 129.6f), new Vector3(4f, 0.6f, 0.12f), Rojo);
+            Regalo(-13f, 24f, Rojo);
+            Regalo(13f, 116f, Verde);
+        }
+
+        // ---------- actores y lógica ----------
+
+        static void Personajes()
+        {
+            FabricaPersonajes.CrearJugador(new Vector3(0f, 0f, 2f));
+
+            FabricaPersonajes.CrearGuardia(new Vector3(-6f, 0f, 18f), 180f,
+                new[] { new Vector3(-6f, 0f, 18f), new Vector3(6f, 0f, 18f), new Vector3(6f, 0f, 32f) });
+            FabricaPersonajes.CrearGuardia(new Vector3(-9f, 0f, 64f), 90f,
+                new[] { new Vector3(-9f, 0f, 64f), new Vector3(-9f, 0f, 82f), new Vector3(9f, 0f, 82f) });
+            FabricaPersonajes.CrearGuardia(new Vector3(5f, 0f, 112f), 180f,
+                new[] { new Vector3(5f, 0f, 112f), new Vector3(-5f, 0f, 126f), new Vector3(5f, 0f, 126f) });
+        }
+
+        static void Punto(int indice, float x, float z)
+        {
+            var go = new GameObject("PuntoControl" + indice);
+            go.transform.SetParent(nivel, false);
+            go.transform.position = new Vector3(x, 0f, z);
+            var caja = go.AddComponent<BoxCollider>();
+            caja.isTrigger = true;
+            caja.size = new Vector3(8f, 3f, 2f);
+            caja.center = new Vector3(0f, 1.5f, 0f);
+            go.AddComponent<PuntoControl>().Indice = indice;
+        }
+
+        static void Logica()
+        {
+            var gestorGo = new GameObject("GestorJuego");
+            var gestor = gestorGo.AddComponent<GestorJuego>();
+            var interfaz = gestorGo.AddComponent<Interfaz>();
+            interfaz.FuenteTitulos = AssetDatabase.LoadAssetAtPath<Font>(RutaTitulos);
+            interfaz.FuenteMono = AssetDatabase.LoadAssetAtPath<Font>(RutaMono);
+            interfaz.Nivel = "NIVEL 2: LA FÁBRICA";
+            gestorGo.AddComponent<Radar>();
+            gestorGo.AddComponent<DirectorAudio>();
+            gestorGo.AddComponent<ControlMisionFabrica>();
+
+            var guia = new GameObject("RutaGuia").AddComponent<RutaGuia>();
+            guia.transform.SetParent(nivel, false);
+            guia.Puntos = new[]
+            {
+                new Vector3(0f, 0f, 2f), new Vector3(0f, 0f, 20f), new Vector3(0f, 0f, 38f),
+                new Vector3(0f, 0f, 60f), new Vector3(4.5f, 0f, 90f), new Vector3(4.5f, 0f, 105f),
+                new Vector3(-3f, 0f, 130f), new Vector3(-3f, 0f, 155f), new Vector3(7f, 0f, 180f),
+                new Vector3(7f, 0f, 205f), new Vector3(7f, 0f, 222f)
+            };
+
+            var radioInicial = new GameObject("RadioFabrica").AddComponent<DisparadorRadio>();
+            radioInicial.transform.SetParent(gestorGo.transform, false);
+            Llamada(radioInicial, "INT. FÁBRICA 102.5", 102.5f, new[]
+            {
+                "Sebastian|Dorian, la corporación trae a Santa a esta fábrica. La entrada del bosque ya no sirve.",
+                "Sebastian|Tienes que cruzar el muelle, la línea y el almacén. Hay un guardia gigante en producción: evítalo si puedes.",
+                "Dorian|¿Y después?",
+                "Sebastian|La salida de emergencia se bloquea en cuanto salte la alarma. Busca el panel cuando todo acabe.",
+                "Sebastian|Las cámaras todavía no están cableadas. Aprovecha. Pero los guardias sí te ven."
+            });
+            gestor.RadioInicial = radioInicial;
+
+            Punto(0, 0f, 2f);
+            Punto(1, 4.5f, 84f);
+            Punto(2, -3f, 155f);
+        }
+
+        static void Camaras()
+        {
+            // Encuadres fijos por sala, con cortes secos. RetencionDireccion evita girar al cortar.
+            Zona("CamaraMuelle", new Vector3(0f, 2f, 20f), new Vector3(30f, 6f, 40f),
+                ModoCamara.Fija, new Vector3(32f, 0f, 0f), new Vector3(0f, 11f, -8f), 52f);
+            Zona("CamaraLinea", new Vector3(0f, 2f, 65f), new Vector3(30f, 6f, 50f),
+                ModoCamara.MiraJugador, default, new Vector3(0f, 10f, 65f), 48f, 1);
+            Zona("CamaraAlmacen", new Vector3(0f, 2f, 110f), new Vector3(30f, 6f, 40f),
+                ModoCamara.Fija, new Vector3(34f, -38f, 0f), new Vector3(9f, 9f, 108f), 46f);
+            Zona("CamaraArena", new Vector3(0f, 2f, 155f), new Vector3(30f, 6f, 50f),
+                ModoCamara.MiraJugador, default, new Vector3(0f, 13f, 155f), 54f, 1);
+            Zona("CamaraSalida", new Vector3(0f, 2f, 203f), new Vector3(30f, 6f, 45f),
+                ModoCamara.Fija, new Vector3(34f, 28f, 0f), new Vector3(-8f, 10f, 203f), 46f);
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = RenderSettings.fogColor;
+            cam.farClipPlane = 80f;
+            cam.nearClipPlane = 0.2f;
+            camGo.AddComponent<UniversalAdditionalCameraData>();
+            camGo.AddComponent<AudioListener>();
+            var director = camGo.AddComponent<DirectorCamara>();
+
+            var opacos = new List<Material>();
+            foreach (var r in nivel.GetComponentsInChildren<MeshRenderer>())
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && !opacos.Contains(m)) opacos.Add(m);
+            director.Opacos = opacos.ToArray();
+            director.Transparentes = opacos.ConvertAll(Paleta.Transparente).ToArray();
+            camGo.transform.SetPositionAndRotation(new Vector3(0f, 11f, -8f), Quaternion.Euler(32f, 0f, 0f));
+        }
+    }
+}

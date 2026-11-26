@@ -29654,6 +29654,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ChristmasGear::ChristmasGear.Juego.GestorJuego
   RadioInicial: {fileID: 1064935865}
+  SiguienteEscena: Fabrica
 --- !u!4 &692807510
 Transform:
   m_ObjectHideFlags: 0

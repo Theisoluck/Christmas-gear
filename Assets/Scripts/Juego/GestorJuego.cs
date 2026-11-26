@@ -57,6 +57,9 @@ namespace ChristmasGear.Juego
 
         public DisparadorRadio RadioInicial;
 
+        /// Escena que sigue al final de esta. Vacía por defecto: el constructor del bosque la apunta a la fábrica.
+        public string SiguienteEscena = "";
+
         public EstadoJuego Estado { get; private set; } = EstadoJuego.Titulo;
         public LlamadaRadio Llamada { get; private set; }
 
@@ -124,7 +127,7 @@ namespace ChristmasGear.Juego
                     else if (Controles.Presionado(Controles.Pausa)) VolverAlTitulo();
                     break;
                 case EstadoJuego.Fin:
-                    if (Controles.Presionado(Controles.Confirmar)) VolverAlTitulo();
+                    if (Controles.Presionado(Controles.Confirmar)) ContinuarDesdeFin();
                     break;
             }
         }
@@ -211,6 +214,20 @@ namespace ChristmasGear.Juego
         public void Terminar()
         {
             if (Estado == EstadoJuego.Jugando) Estado = EstadoJuego.Fin;
+        }
+
+        /// Al terminar el bosque se entra en la fábrica con la partida reiniciada; sin escena siguiente se vuelve al título.
+        static void ContinuarDesdeFin()
+        {
+            if (Instancia == null || string.IsNullOrEmpty(Instancia.SiguienteEscena))
+            {
+                VolverAlTitulo();
+                return;
+            }
+            string escena = Instancia.SiguienteEscena;
+            Time.timeScale = 1f;
+            ReiniciarPartida();
+            SceneManager.LoadScene(escena);
         }
 
         static void Recargar()
