@@ -221,7 +221,8 @@ namespace ChristmasGear.Juego
             {
                 var t = Hueso((Articulacion)i);
                 if (t == null) continue;
-                t.localRotation = Quaternion.Slerp(caminar.Rot[i], capa.Rot[i], w);
+                // La rigidez se aplica a cada capa antes de mezclarlas: la transición sigue siendo continua.
+                t.localRotation = Quaternion.Slerp(EstiloPS1.Cuantizar(caminar.Rot[i]), EstiloPS1.Cuantizar(capa.Rot[i]), w);
             }
             if (Raiz != null) Raiz.localPosition = posRaiz + capa.Desplazamiento * w;
             if (Cuerpo != null)

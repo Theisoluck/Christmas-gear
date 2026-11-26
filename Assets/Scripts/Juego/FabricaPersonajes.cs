@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChristmasGear.Nucleo;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -91,6 +92,8 @@ namespace ChristmasGear.Juego
             var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             m.SetColor("_BaseColor", c);
             m.SetFloat("_Smoothness", 0f);
+            m.SetFloat("_Metallic", 0f);
+            if (m.HasProperty("_SpecularHighlights")) m.SetFloat("_SpecularHighlights", 0f);
             m.color = c;
             var tex = Texturas.Obtener(p);
             if (tex != null)
@@ -106,19 +109,19 @@ namespace ChristmasGear.Juego
     public static class FabricaPersonajes
     {
         static readonly Color Verde = new Color(0.22f, 0.45f, 0.25f);
-        static readonly Color Piel = new Color(0.95f, 0.8f, 0.65f);
-        static readonly Color Rojo = new Color(0.75f, 0.1f, 0.1f);
+        static readonly Color Piel = EstiloPS1.Piel;
+        static readonly Color Rojo = EstiloPS1.Rojo;
         static readonly Color Blanco = new Color(0.95f, 0.95f, 0.95f);
-        static readonly Color Uniforme = new Color(0.17f, 0.19f, 0.24f);
-        static readonly Color Negro = new Color(0.06f, 0.06f, 0.07f);
-        static readonly Color Amarillo = new Color(0.95f, 0.8f, 0.2f);
+        static readonly Color Uniforme = EstiloPS1.AzulMarino;
+        static readonly Color Negro = EstiloPS1.Negro;
+        static readonly Color Amarillo = EstiloPS1.Amarillo;
         static readonly Color Arbusto = new Color(0.12f, 0.3f, 0.18f);
         // Equipo de infiltración de Dorian y de la seguridad de la corporación.
         static readonly Color Oliva = new Color(0.26f, 0.29f, 0.18f);
-        static readonly Color OlivaOscuro = new Color(0.18f, 0.2f, 0.13f);
-        static readonly Color CueroOscuro = new Color(0.2f, 0.14f, 0.09f);
-        static readonly Color RojoApagado = new Color(0.55f, 0.13f, 0.12f);
-        static readonly Color Chaleco = new Color(0.14f, 0.16f, 0.19f);
+        static readonly Color OlivaOscuro = EstiloPS1.GrisOscuro;
+        static readonly Color CueroOscuro = EstiloPS1.Cabello;
+        static readonly Color RojoApagado = EstiloPS1.Rojo;
+        static readonly Color Chaleco = EstiloPS1.GrisOscuro;
         static readonly Color Visor = new Color(0.08f, 0.12f, 0.18f);
 
         public static GameObject Pieza(PrimitiveType tipo, Transform padre, Vector3 pos, Vector3 escala, Color color, Vector3 rot = default, Patron patron = Patron.Liso)
@@ -199,74 +202,52 @@ namespace ChristmasGear.Juego
             return go.AddComponent<MontonRegalos>();
         }
 
-        /// Dorian (medidas del modelo antes de la escala de 1.35): traje de infiltración oliva con arnés y cinturón,
-        /// guantes y botas, bufanda roja y blanca, orejas puntiagudas y gorro de duende rojo apagado.
+        /// Dorian (medidas del modelo antes de la escala de 1.35): cuerpo continuo con equipo táctico.
         static void ArmarDorian(Transform modelo, AnimadorPiezas anim)
         {
             for (int i = 0; i < 2; i++)
             {
                 float x = i == 0 ? -0.075f : 0.075f;
                 var cadera = Pivote(i == 0 ? "PiernaIzq" : "PiernaDer", modelo, new Vector3(x, 0.3f, 0f));
-                Pieza(PrimitiveType.Cube, cadera, new Vector3(0f, -0.08f, 0f), new Vector3(0.11f, 0.17f, 0.12f), Oliva, patron: Patron.Tela);
                 var rodilla = Pivote(i == 0 ? "RodillaIzq" : "RodillaDer", cadera, new Vector3(0f, -0.16f, 0f));
-                Pieza(PrimitiveType.Cube, rodilla, new Vector3(0f, -0.06f, 0f), new Vector3(0.1f, 0.12f, 0.11f), Oliva, patron: Patron.Tela);
-                Pieza(PrimitiveType.Cube, rodilla, new Vector3(0f, -0.115f, 0.02f), new Vector3(0.12f, 0.06f, 0.17f), CueroOscuro, patron: Patron.Cuero);
+                Pieza(PrimitiveType.Capsule, rodilla, new Vector3(0f, -0.115f, 0.02f), new Vector3(0.12f, 0.045f, 0.17f), CueroOscuro, patron: Patron.Cuero);
                 if (i == 0) { anim.PiernaIzq = cadera; anim.RodillaIzq = rodilla; }
                 else { anim.PiernaDer = cadera; anim.RodillaDer = rodilla; }
             }
 
             var torso = Pivote("Cuerpo", modelo, new Vector3(0f, 0.3f, 0f));
             anim.Cuerpo = torso;
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.02f, 0f), new Vector3(0.3f, 0.05f, 0.22f), CueroOscuro, patron: Patron.Cuero);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.02f, 0.112f), new Vector3(0.05f, 0.035f, 0.01f), Amarillo);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0.11f, 0.02f, 0.09f), new Vector3(0.06f, 0.05f, 0.05f), CueroOscuro, patron: Patron.Cuero);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.17f, 0f), new Vector3(0.29f, 0.26f, 0.21f), Oliva, patron: Patron.Tela);
-            // Arnés cruzado, bolsillo del pecho y mochila pequeña.
-            Pieza(PrimitiveType.Cube, torso, new Vector3(-0.05f, 0.17f, 0.106f), new Vector3(0.035f, 0.29f, 0.01f), CueroOscuro, new Vector3(0f, 0f, -22f), Patron.Cuero);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0.05f, 0.17f, 0.106f), new Vector3(0.035f, 0.29f, 0.01f), CueroOscuro, new Vector3(0f, 0f, 22f), Patron.Cuero);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0.075f, 0.22f, 0.115f), new Vector3(0.07f, 0.06f, 0.03f), OlivaOscuro, patron: Patron.Tela);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.17f, -0.12f), new Vector3(0.18f, 0.16f, 0.05f), OlivaOscuro, patron: Patron.Tela);
-            // Bufanda roja con franja blanca y una punta suelta.
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.31f, 0f), new Vector3(0.22f, 0.06f, 0.19f), Rojo, patron: Patron.Tela);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.31f, 0f), new Vector3(0.225f, 0.018f, 0.195f), Blanco);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0.07f, 0.23f, -0.1f), new Vector3(0.06f, 0.14f, 0.02f), Rojo, new Vector3(-10f, 0f, 8f), Patron.Tela);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.02f, 0f), new Vector3(0.34f, 0.05f, 0.26f), Chaleco, patron: Patron.UniformePS1);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.02f, 0.135f), new Vector3(0.05f, 0.035f, 0.012f), Amarillo);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(-0.04f, 0.18f, 0.11f), new Vector3(0.045f, 0.29f, 0.018f), RojoApagado, new Vector3(0f, 0f, -14f), Patron.UniformePS1);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.15f, -0.13f), new Vector3(0.2f, 0.18f, 0.06f), OlivaOscuro, patron: Patron.UniformePS1);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.31f, 0f), new Vector3(0.29f, 0.06f, 0.25f), Rojo, patron: Patron.UniformePS1);
 
             var cabeza = Pivote("Cabeza", torso, new Vector3(0f, 0.34f, 0f));
             anim.Cabeza = cabeza;
-            Pieza(PrimitiveType.Sphere, cabeza, new Vector3(0f, 0.12f, 0f), new Vector3(0.23f, 0.25f, 0.22f), Piel);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(-0.135f, 0.13f, -0.01f), new Vector3(0.12f, 0.035f, 0.045f), Piel, new Vector3(0f, 0f, 22f));
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0.135f, 0.13f, -0.01f), new Vector3(0.12f, 0.035f, 0.045f), Piel, new Vector3(0f, 0f, -22f));
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(-0.045f, 0.135f, 0.108f), new Vector3(0.03f, 0.03f, 0.01f), Negro);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0.045f, 0.135f, 0.108f), new Vector3(0.03f, 0.03f, 0.01f), Negro);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.105f, 0.115f), new Vector3(0.03f, 0.035f, 0.03f), new Color(0.9f, 0.7f, 0.58f));
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.215f, 0f), new Vector3(0.245f, 0.045f, 0.235f), Blanco, patron: Patron.Tela);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.27f, -0.01f), new Vector3(0.21f, 0.09f, 0.21f), RojoApagado, patron: Patron.Tela);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.325f, -0.07f), new Vector3(0.12f, 0.09f, 0.17f), RojoApagado, new Vector3(35f, 0f, 0f), Patron.Tela);
-            Pieza(PrimitiveType.Sphere, cabeza, new Vector3(0f, 0.35f, -0.17f), Vector3.one * 0.07f, Blanco);
+            EstiloPS1.AgregarCabeza(cabeza, TipoCabeza.Dorian, Paleta.Mat(RojoApagado, Patron.UniformePS1));
 
             for (int i = 0; i < 2; i++)
             {
                 float x = i == 0 ? -0.18f : 0.18f;
                 var hombro = Pivote(i == 0 ? "BrazoIzq" : "BrazoDer", torso, new Vector3(x, 0.28f, 0f));
-                Pieza(PrimitiveType.Cube, hombro, new Vector3(0f, -0.065f, 0f), new Vector3(0.075f, 0.14f, 0.085f), Oliva, patron: Patron.Tela);
                 var codo = Pivote(i == 0 ? "CodoIzq" : "CodoDer", hombro, new Vector3(0f, -0.13f, 0f));
-                Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.055f, 0f), new Vector3(0.068f, 0.11f, 0.078f), Oliva, patron: Patron.Tela);
-                Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.125f, 0f), new Vector3(0.072f, 0.05f, 0.082f), CueroOscuro, patron: Patron.Cuero);
+                Pieza(PrimitiveType.Sphere, codo, new Vector3(0f, -0.13f, 0f), Vector3.one * 0.085f, CueroOscuro, patron: Patron.Cuero);
                 if (i == 0) { anim.BrazoIzq = hombro; anim.CodoIzq = codo; }
                 else
                 {
                     anim.BrazoDer = hombro;
                     anim.CodoDer = codo;
-                    // Taser recogido de un guardia: solo se ve mientras le queda el tiro.
                     var taser = Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.15f, 0.05f), new Vector3(0.035f, 0.035f, 0.12f), Negro);
                     taser.name = "TaserMano";
                     taser.SetActive(false);
                 }
             }
+
+            AgregarCuerpoContinuo(modelo, anim, Paleta.Mat(Oliva, Patron.UniformePS1), true);
         }
 
-        /// Guardia de seguridad de la corporación (1.85 m): casco con visera, pasamontañas, chaleco con placas y bolsillos,
-        /// rodilleras, guantes, botas, funda del taser en la cadera y parche amarillo en el hombro.
+        /// Guardia de seguridad de la corporación (1.85 m): cuerpo continuo con equipo táctico.
         static void ArmarGuardia(Transform modelo, AnimadorPiezas anim)
         {
             for (int i = 0; i < 2; i++)
@@ -274,60 +255,113 @@ namespace ChristmasGear.Juego
                 float x = i == 0 ? -0.12f : 0.12f;
                 float lado = i == 0 ? -1f : 1f;
                 var cadera = Pivote(i == 0 ? "PiernaIzq" : "PiernaDer", modelo, new Vector3(x, 0.88f, 0f));
-                Pieza(PrimitiveType.Cube, cadera, new Vector3(0f, -0.21f, 0f), new Vector3(0.2f, 0.44f, 0.22f), Uniforme, patron: Patron.Tela);
-                Pieza(PrimitiveType.Cube, cadera, new Vector3(0.105f * lado, -0.2f, 0f), new Vector3(0.04f, 0.12f, 0.12f), Chaleco, patron: Patron.Chaleco);
+                Pieza(PrimitiveType.Cube, cadera, new Vector3(0.105f * lado, -0.2f, 0f), new Vector3(0.05f, 0.14f, 0.13f), Chaleco, patron: Patron.UniformePS1);
                 var rodilla = Pivote(i == 0 ? "RodillaIzq" : "RodillaDer", cadera, new Vector3(0f, -0.42f, 0f));
-                Pieza(PrimitiveType.Cube, rodilla, new Vector3(0f, 0f, 0.1f), new Vector3(0.17f, 0.12f, 0.06f), Negro, patron: Patron.Cuero);
-                Pieza(PrimitiveType.Cube, rodilla, new Vector3(0f, -0.18f, 0f), new Vector3(0.18f, 0.36f, 0.2f), Uniforme, patron: Patron.Tela);
-                Pieza(PrimitiveType.Cube, rodilla, new Vector3(0f, -0.4f, 0.04f), new Vector3(0.2f, 0.12f, 0.32f), Negro, patron: Patron.Cuero);
+                Pieza(PrimitiveType.Cube, rodilla, new Vector3(0f, -0.4f, 0.04f), new Vector3(0.2f, 0.12f, 0.34f), Negro, patron: Patron.UniformePS1);
                 if (i == 0) { anim.PiernaIzq = cadera; anim.RodillaIzq = rodilla; }
                 else { anim.PiernaDer = cadera; anim.RodillaDer = rodilla; }
             }
 
             var torso = Pivote("Cuerpo", modelo, new Vector3(0f, 0.88f, 0f));
             anim.Cuerpo = torso;
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.04f, 0f), new Vector3(0.46f, 0.12f, 0.28f), Negro, patron: Patron.Cuero);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0.26f, -0.02f, 0.03f), new Vector3(0.08f, 0.17f, 0.1f), Negro, patron: Patron.Cuero);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.22f, 0f), new Vector3(0.44f, 0.26f, 0.26f), Uniforme, patron: Patron.Tela);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.46f, 0f), new Vector3(0.54f, 0.36f, 0.34f), Chaleco, patron: Patron.Chaleco);
-            for (int k = -1; k <= 1; k++)
-                Pieza(PrimitiveType.Cube, torso, new Vector3(k * 0.15f, 0.36f, 0.19f), new Vector3(0.11f, 0.11f, 0.06f), Chaleco, patron: Patron.Chaleco);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.53f, 0.175f), new Vector3(0.14f, 0.07f, 0.02f), Amarillo);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.46f, -0.22f), new Vector3(0.32f, 0.32f, 0.12f), Negro, patron: Patron.Tela);
-            Pieza(PrimitiveType.Cube, torso, new Vector3(0.1f, 0.66f, -0.22f), new Vector3(0.02f, 0.18f, 0.02f), Negro);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.04f, 0f), new Vector3(0.5f, 0.06f, 0.32f), Negro, patron: Patron.UniformePS1);
+            Pieza(PrimitiveType.Capsule, torso, new Vector3(0f, 0.46f, 0f), new Vector3(0.58f, 0.2f, 0.38f), Chaleco, patron: Patron.Chaleco);
+            for (int k = -1; k <= 1; k += 2)
+                Pieza(PrimitiveType.Cube, torso, new Vector3(k * 0.16f, 0.36f, 0.2f), new Vector3(0.13f, 0.12f, 0.06f), Chaleco, patron: Patron.Chaleco);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.53f, 0.2f), new Vector3(0.14f, 0.07f, 0.02f), Amarillo);
+            Pieza(PrimitiveType.Cube, torso, new Vector3(0f, 0.46f, -0.24f), new Vector3(0.34f, 0.34f, 0.12f), Negro, patron: Patron.UniformePS1);
 
             var cabeza = Pivote("Cabeza", torso, new Vector3(0f, 0.62f, 0f));
             anim.Cabeza = cabeza;
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.03f, 0f), new Vector3(0.13f, 0.08f, 0.13f), Negro, patron: Patron.Tela);
-            Pieza(PrimitiveType.Sphere, cabeza, new Vector3(0f, 0.15f, 0f), new Vector3(0.25f, 0.29f, 0.27f), Negro, patron: Patron.Tela);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.17f, 0.12f), new Vector3(0.17f, 0.05f, 0.03f), Piel);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(-0.04f, 0.17f, 0.135f), new Vector3(0.03f, 0.025f, 0.01f), Negro);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0.04f, 0.17f, 0.135f), new Vector3(0.03f, 0.025f, 0.01f), Negro);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.26f, -0.01f), new Vector3(0.31f, 0.11f, 0.33f), Uniforme, patron: Patron.Metal);
-            Pieza(PrimitiveType.Cube, cabeza, new Vector3(0f, 0.22f, 0.165f), new Vector3(0.27f, 0.06f, 0.04f), Visor, patron: Patron.Metal);
+            EstiloPS1.AgregarCabeza(cabeza, TipoCabeza.Guardia, Paleta.Mat(Amarillo, Patron.UniformePS1));
 
             for (int i = 0; i < 2; i++)
             {
                 float x = i == 0 ? -0.33f : 0.33f;
                 var hombro = Pivote(i == 0 ? "BrazoIzq" : "BrazoDer", torso, new Vector3(x, 0.56f, 0f));
-                Pieza(PrimitiveType.Cube, hombro, new Vector3(0f, -0.02f, 0f), new Vector3(0.18f, 0.1f, 0.18f), Chaleco, patron: Patron.Chaleco);
-                Pieza(PrimitiveType.Cube, hombro, new Vector3(0f, -0.15f, 0f), new Vector3(0.14f, 0.3f, 0.15f), Uniforme, patron: Patron.Tela);
-                if (i == 0) Pieza(PrimitiveType.Cube, hombro, new Vector3(-0.072f, -0.1f, 0f), new Vector3(0.01f, 0.07f, 0.08f), Amarillo);
+                Pieza(PrimitiveType.Cube, hombro, new Vector3(0f, -0.02f, 0f), new Vector3(0.2f, 0.11f, 0.2f), Chaleco, patron: Patron.UniformePS1);
+                if (i == 0) Pieza(PrimitiveType.Cube, hombro, new Vector3(-0.102f, -0.1f, 0f), new Vector3(0.012f, 0.07f, 0.08f), Amarillo);
                 var codo = Pivote(i == 0 ? "CodoIzq" : "CodoDer", hombro, new Vector3(0f, -0.3f, 0f));
-                Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.13f, 0f), new Vector3(0.12f, 0.26f, 0.13f), Uniforme, patron: Patron.Tela);
-                Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.3f, 0f), new Vector3(0.12f, 0.1f, 0.13f), Negro, patron: Patron.Cuero);
+                Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.3f, 0f), Vector3.one * 0.16f, Negro, patron: Patron.UniformePS1);
                 if (i == 0) { anim.BrazoIzq = hombro; anim.CodoIzq = codo; }
                 else
                 {
                     anim.BrazoDer = hombro;
                     anim.CodoDer = codo;
-                    // Taser en la mano derecha, con la chispa que parpadea mientras carga.
                     Pieza(PrimitiveType.Cube, codo, new Vector3(0f, -0.33f, 0.1f), new Vector3(0.06f, 0.06f, 0.22f), Negro).name = "Taser";
                     var chispa = Pieza(PrimitiveType.Sphere, codo, new Vector3(0f, -0.33f, 0.23f), Vector3.one * 0.08f, new Color(0.5f, 0.85f, 1f));
                     chispa.name = "Chispa";
                     chispa.SetActive(false);
                 }
             }
+
+            AgregarCuerpoContinuo(modelo, anim, Paleta.Mat(Uniforme, Patron.UniformePS1), false);
+        }
+
+        static void AgregarCuerpoContinuo(Transform modelo, AnimadorPiezas anim, Material material, bool esDorian)
+        {
+            var huesos = new Transform[PoseCuerpo.Cantidad];
+            for (int i = 0; i < huesos.Length; i++) huesos[i] = anim.Hueso((Articulacion)i);
+            if (huesos[(int)Articulacion.Raiz] == null) huesos[(int)Articulacion.Raiz] = modelo;
+
+            var piel = modelo.gameObject.AddComponent<CuerpoPiel>();
+            piel.Segmentos = esDorian ? SegmentosDorian() : SegmentosGuardia();
+            piel.Huesos = huesos;
+            piel.Material = material != null ? material : Paleta.Mat(EstiloPS1.AzulMarino, Patron.UniformePS1);
+            piel.Construir();
+        }
+
+        static SegmentoCuerpo[] SegmentosDorian()
+        {
+            Vector2 musloA = new Vector2(0.065f, 0.06f), musloB = new Vector2(0.055f, 0.052f);
+            Vector2 piernaA = new Vector2(0.055f, 0.052f), piernaB = new Vector2(0.048f, 0.045f);
+            Vector2 torsoA = new Vector2(0.17f, 0.12f), torsoB = new Vector2(0.185f, 0.135f);
+            Vector2 cuelloA = new Vector2(0.11f, 0.1f), cuelloB = new Vector2(0.095f, 0.085f);
+            Vector2 brazoA = new Vector2(0.05f, 0.046f), brazoB = new Vector2(0.043f, 0.04f);
+            Vector2 anteA = new Vector2(0.038f, 0.036f), anteB = new Vector2(0.034f, 0.032f);
+            int raiz = (int)Articulacion.Raiz, torso = (int)Articulacion.Torso, cabeza = (int)Articulacion.Cabeza;
+            return new[]
+            {
+                Seg((int)Articulacion.CaderaIzq, raiz, new Vector3(-0.075f, 0.3f, 0f), new Vector3(-0.075f, 0.14f, 0f), musloA, musloB, 0.3f),
+                Seg((int)Articulacion.RodillaIzq, (int)Articulacion.CaderaIzq, new Vector3(-0.075f, 0.14f, 0f), new Vector3(-0.075f, 0.01f, 0f), piernaA, piernaB, 0.35f),
+                Seg((int)Articulacion.CaderaDer, raiz, new Vector3(0.075f, 0.3f, 0f), new Vector3(0.075f, 0.14f, 0f), musloA, musloB, 0.3f),
+                Seg((int)Articulacion.RodillaDer, (int)Articulacion.CaderaDer, new Vector3(0.075f, 0.14f, 0f), new Vector3(0.075f, 0.01f, 0f), piernaA, piernaB, 0.35f),
+                Seg(torso, raiz, new Vector3(0f, 0.3f, 0f), new Vector3(0f, 0.62f, 0f), torsoA, torsoB, 0.25f),
+                Seg(cabeza, torso, new Vector3(0f, 0.62f, 0f), new Vector3(0f, 0.68f, 0f), cuelloA, cuelloB, 0.4f),
+                Seg((int)Articulacion.HombroIzq, torso, new Vector3(-0.18f, 0.58f, 0f), new Vector3(-0.18f, 0.45f, 0f), brazoA, brazoB, 0.3f),
+                Seg((int)Articulacion.CodoIzq, (int)Articulacion.HombroIzq, new Vector3(-0.18f, 0.45f, 0f), new Vector3(-0.18f, 0.33f, 0f), anteA, anteB, 0.35f),
+                Seg((int)Articulacion.HombroDer, torso, new Vector3(0.18f, 0.58f, 0f), new Vector3(0.18f, 0.45f, 0f), brazoA, brazoB, 0.3f),
+                Seg((int)Articulacion.CodoDer, (int)Articulacion.HombroDer, new Vector3(0.18f, 0.45f, 0f), new Vector3(0.18f, 0.33f, 0f), anteA, anteB, 0.35f),
+            };
+        }
+
+        static SegmentoCuerpo[] SegmentosGuardia()
+        {
+            Vector2 musloA = new Vector2(0.11f, 0.1f), musloB = new Vector2(0.095f, 0.09f);
+            Vector2 piernaA = new Vector2(0.095f, 0.09f), piernaB = new Vector2(0.085f, 0.08f);
+            Vector2 torsoA = new Vector2(0.25f, 0.18f), torsoB = new Vector2(0.27f, 0.19f);
+            Vector2 cuelloA = new Vector2(0.12f, 0.11f), cuelloB = new Vector2(0.105f, 0.095f);
+            Vector2 brazoA = new Vector2(0.08f, 0.075f), brazoB = new Vector2(0.07f, 0.065f);
+            Vector2 anteA = new Vector2(0.065f, 0.06f), anteB = new Vector2(0.058f, 0.055f);
+            int raiz = (int)Articulacion.Raiz, torso = (int)Articulacion.Torso, cabeza = (int)Articulacion.Cabeza;
+            return new[]
+            {
+                Seg((int)Articulacion.CaderaIzq, raiz, new Vector3(-0.12f, 0.88f, 0f), new Vector3(-0.12f, 0.46f, 0f), musloA, musloB, 0.25f),
+                Seg((int)Articulacion.RodillaIzq, (int)Articulacion.CaderaIzq, new Vector3(-0.12f, 0.46f, 0f), new Vector3(-0.12f, 0.06f, 0f), piernaA, piernaB, 0.3f),
+                Seg((int)Articulacion.CaderaDer, raiz, new Vector3(0.12f, 0.88f, 0f), new Vector3(0.12f, 0.46f, 0f), musloA, musloB, 0.25f),
+                Seg((int)Articulacion.RodillaDer, (int)Articulacion.CaderaDer, new Vector3(0.12f, 0.46f, 0f), new Vector3(0.12f, 0.06f, 0f), piernaA, piernaB, 0.3f),
+                Seg(torso, raiz, new Vector3(0f, 0.88f, 0f), new Vector3(0f, 1.46f, 0f), torsoA, torsoB, 0.22f),
+                Seg(cabeza, torso, new Vector3(0f, 1.46f, 0f), new Vector3(0f, 1.54f, 0f), cuelloA, cuelloB, 0.4f),
+                Seg((int)Articulacion.HombroIzq, torso, new Vector3(-0.33f, 1.44f, 0f), new Vector3(-0.33f, 1.14f, 0f), brazoA, brazoB, 0.28f),
+                Seg((int)Articulacion.CodoIzq, (int)Articulacion.HombroIzq, new Vector3(-0.33f, 1.14f, 0f), new Vector3(-0.33f, 0.86f, 0f), anteA, anteB, 0.3f),
+                Seg((int)Articulacion.HombroDer, torso, new Vector3(0.33f, 1.44f, 0f), new Vector3(0.33f, 1.14f, 0f), brazoA, brazoB, 0.28f),
+                Seg((int)Articulacion.CodoDer, (int)Articulacion.HombroDer, new Vector3(0.33f, 1.14f, 0f), new Vector3(0.33f, 0.86f, 0f), anteA, anteB, 0.3f),
+            };
+        }
+
+        static SegmentoCuerpo Seg(int hueso, int padre, Vector3 ini, Vector3 fin, Vector2 rIni, Vector2 rFin, float mezcla)
+        {
+            return new SegmentoCuerpo { Hueso = hueso, Padre = padre, Inicio = ini, Fin = fin, RadioInicio = rIni, RadioFin = rFin, Mezcla = mezcla };
         }
 
         public static Guardia CrearGuardia(Vector3 pos, float yaw, Vector3[] ruta = null, float[] angulos = null)
@@ -399,6 +433,47 @@ namespace ChristmasGear.Juego
             var rb = go.AddComponent<Rigidbody>();
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             return go.AddComponent<BolaNieve>();
+        }
+
+        /// Preso abatido en la celda: cuerpo continuo sin equipo táctico.
+        public static GameObject CrearPreso(Vector3 pos, float yaw, Color traje)
+        {
+            var go = new GameObject("Preso");
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(go.transform, false);
+            var modelo = Pivote("Modelo", visual, Vector3.zero);
+            var anim = go.AddComponent<AnimadorPiezas>();
+            anim.Raiz = modelo;
+            anim.Zancada = 0.9f;
+
+            var torso = Pivote("Cuerpo", modelo, new Vector3(0f, 0.3f, 0f));
+            anim.Cuerpo = torso;
+            var cabeza = Pivote("Cabeza", torso, new Vector3(0f, 0.34f, 0f));
+            anim.Cabeza = cabeza;
+            EstiloPS1.AgregarCabeza(cabeza, TipoCabeza.Preso, Paleta.Mat(traje, Patron.UniformePS1));
+
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? -0.075f : 0.075f;
+                var cadera = Pivote(i == 0 ? "PiernaIzq" : "PiernaDer", modelo, new Vector3(x, 0.3f, 0f));
+                var rodilla = Pivote(i == 0 ? "RodillaIzq" : "RodillaDer", cadera, new Vector3(0f, -0.16f, 0f));
+                if (i == 0) { anim.PiernaIzq = cadera; anim.RodillaIzq = rodilla; }
+                else { anim.PiernaDer = cadera; anim.RodillaDer = rodilla; }
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? -0.18f : 0.18f;
+                var hombro = Pivote(i == 0 ? "BrazoIzq" : "BrazoDer", torso, new Vector3(x, 0.28f, 0f));
+                var codo = Pivote(i == 0 ? "CodoIzq" : "CodoDer", hombro, new Vector3(0f, -0.13f, 0f));
+                Pieza(PrimitiveType.Sphere, codo, new Vector3(0f, -0.13f, 0f), Vector3.one * 0.08f, Piel);
+                if (i == 0) { anim.BrazoIzq = hombro; anim.CodoIzq = codo; }
+                else { anim.BrazoDer = hombro; anim.CodoDer = codo; }
+            }
+
+            AgregarCuerpoContinuo(modelo, anim, Paleta.Mat(traje, Patron.UniformePS1), true);
+            anim.Mantener(BibliotecaPoses.Abatido);
+            return go;
         }
     }
 }

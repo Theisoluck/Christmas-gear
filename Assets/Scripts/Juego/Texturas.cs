@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ChristmasGear.Juego
 {
-    public enum Patron { Liso, Nieve, Tela, Corteza, Madera, Roca, Metal, Hielo, Follaje, Chaleco, Cuero }
+    public enum Patron { Liso, Nieve, Tela, Corteza, Madera, Roca, Metal, Hielo, Follaje, Chaleco, Cuero, RostroPS1, UniformePS1 }
 
     /// Texturas de 128x128 en escala de grises, sin suavizado. El color lo pone el material.
     /// Los patrones del nivel conservan su dibujo de 32 px (cada punto ocupa 4x4) y los del equipo de los personajes
@@ -57,6 +57,8 @@ namespace ChristmasGear.Juego
                 case Patron.Tela: return Tela(x, y, s);
                 case Patron.Chaleco: return Chaleco(x, y, s);
                 case Patron.Cuero: return Cuero(x, y, s);
+                case Patron.RostroPS1: return Rostro(x / Escala, y / Escala, s, Tam / Escala);
+                case Patron.UniformePS1: return Uniforme(x, y, s);
                 default: return ValorBase(p, x / Escala, y / Escala, s);
             }
         }
@@ -96,6 +98,30 @@ namespace ChristmasGear.Juego
             float v = 0.7f + Azar(x, y, s, Tam) * 0.1f + (Ruido(x, y, 4, s + 2, Tam) - 0.5f) * 0.16f;
             float pliegue = Mathf.Sin((x * 0.8f + y * 0.35f + Ruido(x, y, 32, s + 9, Tam) * 40f) * 0.25f);
             v += pliegue > 0.92f ? -0.12f : pliegue < -0.97f ? 0.08f : 0f;
+            return v * Oclusion(x, y);
+        }
+
+        /// Rostro de 32 px ampliado: sombras pintadas en mandíbola, sienes y ojeras.
+        static float Rostro(int x, int y, int s, int periodo)
+        {
+            float v = 0.88f;
+            if (y < 7) v -= 0.14f;
+            if (x < 4 || x >= periodo - 4) v -= 0.08f;
+            if (y > 24 && y < 30) v += 0.06f;
+            if ((x > 8 && x < 13) || (x > 18 && x < 23))
+                if (y > 18 && y < 22) v -= 0.1f;
+            v += (Azar(x, y, s, periodo) - 0.5f) * 0.06f;
+            return v;
+        }
+
+        /// Uniforme de 128 px con bloques de 16 px, costuras gruesas y desgaste pintado.
+        static float Uniforme(int x, int y, int s)
+        {
+            int bx = x / 16, by = y / 16;
+            float v = 0.76f + ((bx + by) % 2) * 0.05f + (Azar(bx, by, s, 8) - 0.5f) * 0.08f;
+            if (x % 64 < 2 || y % 64 < 2) v -= 0.16f;
+            if ((x % 32 >= 14 && x % 32 < 16) || (y % 32 >= 14 && y % 32 < 16)) v -= 0.1f;
+            if (y < 16) v -= 0.08f;
             return v * Oclusion(x, y);
         }
 
