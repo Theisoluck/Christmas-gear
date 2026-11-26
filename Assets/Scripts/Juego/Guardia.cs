@@ -39,6 +39,7 @@ namespace ChristmasGear.Juego
         public bool Agarrando { get; private set; }
 
         public CerebroGuardia Cerebro { get; } = new CerebroGuardia();
+        public CicloPelea Pelea { get; } = new CicloPelea();
         public EstadoGuardia Estado => Cerebro.Estado;
         public float Sospecha => medidor.Valor;
         public bool ViendoJugador { get; private set; }
@@ -77,6 +78,7 @@ namespace ChristmasGear.Juego
             yawPuesto = transform.eulerAngles.y;
             chispa = Buscar(transform, "Chispa");
             CrearRayo();
+            Pelea.Reiniciar();
 
             // Sonido con posición: los pasos y el taser se oyen más fuerte cerca del guardia.
             voz = gameObject.AddComponent<AudioSource>();
@@ -173,9 +175,11 @@ namespace ChristmasGear.Juego
             if (Agarrando)
             {
                 if (Cerebro.Caido) Agarrando = false;
-                else Detener();
+                else { Detener(); return; }
                 return;
             }
+
+            if (ActuarPelea(dt)) return;
 
             if (Aturdido)
             {
@@ -203,6 +207,43 @@ namespace ChristmasGear.Juego
             taser.Reiniciar();
             if (voz != null && voz.isPlaying) voz.Stop();
             if (chispa != null) chispa.gameObject.SetActive(false);
+        }
+
+        /// Guardia sin cartucho: se detiene a 1.2 m, se cubre y golpea abriendo un hueco.
+        bool ActuarPelea(float dt)
+        {
+            var j = Jugador.Actual;
+            bool puedePelear = !TieneTaser && Estado == EstadoGuardia.Alertado && !Aturdido && !Agarrando
+                && j != null && !j.Aturdido && !j.Agarrado && !j.EscondidoEfectivo && !Cerebro.Caido;
+            if (!puedePelear)
+            {
+                Pelea.Reiniciar();
+                return false;
+            }
+
+            Vector3 hacia = j.transform.position - transform.position;
+            hacia.y = 0f;
+            if (hacia.magnitude > ReglasCombate.AlcanceGolpe)
+            {
+                Pelea.Reiniciar();
+                return false;
+            }
+
+            Detener();
+            MirarA(j.transform.position, dt);
+            bool golpe = Pelea.Actualizar(dt);
+            if (Pelea.Fase == FasePelea.Preparando && Animador != null && !Animador.Reproduciendo)
+                Animador.Reproducir(BibliotecaPoses.PrepararGolpe);
+            if (golpe)
+            {
+                if (Animador != null) Animador.Reproducir(BibliotecaPoses.GolpeGuardia);
+                Vector3 ahora = j.transform.position - transform.position;
+                ahora.y = 0f;
+                if (ahora.magnitude <= ReglasCombate.AlcanceGolpe && ahora.sqrMagnitude > 0.0001f
+                    && Vector3.Angle(transform.forward, ahora) <= ReglasCombate.AnguloGolpe)
+                    j.RecibirGolpe(transform.position);
+            }
+            return true;
         }
 
         void SonarPasos(float dt)
@@ -369,13 +410,15 @@ namespace ChristmasGear.Juego
         public ResultadoGolpe RecibirGolpe(Vector3 posDorian, int numero)
         {
             if (Cerebro.Caido || Sujetado) return ResultadoGolpe.Nada;
-            if (ReglasCombate.Bloquea(Estado == EstadoGuardia.Alertado, Aturdido, transform.position, transform.forward, posDorian))
+            bool cubierto = TieneTaser || Pelea.Bloquea;
+            if (ReglasCombate.Bloquea(Estado == EstadoGuardia.Alertado, Aturdido, transform.position, transform.forward, posDorian) && cubierto)
             {
                 if (Animador != null) Animador.Reproducir(BibliotecaPoses.Bloqueo);
                 return ResultadoGolpe.Bloqueado;
             }
             agresor = posDorian;
             CortarTaser();
+            Pelea.Reiniciar();
             if (numero >= 3)
             {
                 // La patada lo tumba de espaldas, lejos de Dorian.

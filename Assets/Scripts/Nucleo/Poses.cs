@@ -140,6 +140,20 @@ namespace ChristmasGear.Nucleo
             .Con(Articulacion.RodillaIzq, 20f)
             .Con(Articulacion.RodillaDer, 20f);
 
+        /// Preso sentado y abatido en la celda.
+        public static readonly PoseCuerpo Abatido = N
+            .Con(Articulacion.Torso, 18f)
+            .Con(Articulacion.Cabeza, 28f)
+            .Con(Articulacion.HombroIzq, -20f, 0f, 15f)
+            .Con(Articulacion.HombroDer, -20f, 0f, -15f)
+            .Con(Articulacion.CodoIzq, -35f)
+            .Con(Articulacion.CodoDer, -35f)
+            .Con(Articulacion.CaderaIzq, -80f)
+            .Con(Articulacion.CaderaDer, -80f)
+            .Con(Articulacion.RodillaIzq, 85f)
+            .Con(Articulacion.RodillaDer, 85f)
+            .Desplazada(new Vector3(0f, -0.45f, 0f));
+
         static readonly PoseCuerpo Sujetando = N
             .Con(Articulacion.Torso, 8f)
             .Con(Articulacion.HombroIzq, -105f, 0f, 25f)
@@ -259,5 +273,23 @@ namespace ChristmasGear.Nucleo
                 .Con(Articulacion.HombroIzq, -60f, 0f, -20f).Con(Articulacion.CodoIzq, -60f)),
             (0.3f, N.Con(Articulacion.HombroDer, -88f).Con(Articulacion.CodoDer, -5f)),
             (0.45f, N));
+
+        /// Guardia sin cartucho levanta el brazo para golpear.
+        public static readonly Secuencia PrepararGolpe = new Secuencia(
+            (0f, N),
+            (0.12f, N.Con(Articulacion.Torso, -8f, -18f).Con(Articulacion.HombroDer, -120f, 0f, -35f)
+                .Con(Articulacion.CodoDer, -95f).Con(Articulacion.HombroIzq, -60f, 0f, 25f)
+                .Con(Articulacion.CodoIzq, -70f).Con(Articulacion.RodillaDer, 12f)),
+            (0.4f, N.Con(Articulacion.Torso, -10f, -22f).Con(Articulacion.HombroDer, -130f, 0f, -40f)
+                .Con(Articulacion.CodoDer, -105f).Con(Articulacion.HombroIzq, -65f, 0f, 30f)
+                .Con(Articulacion.CodoIzq, -75f).Con(Articulacion.RodillaDer, 15f)));
+
+        /// Golpe directo del guardia: el brazo sale hacia delante.
+        public static readonly Secuencia GolpeGuardia = new Secuencia(
+            (0f, N.Con(Articulacion.Torso, -8f, -18f).Con(Articulacion.HombroDer, -120f, 0f, -35f).Con(Articulacion.CodoDer, -95f)),
+            (0.08f, N.Con(Articulacion.Torso, 10f, 14f).Con(Articulacion.HombroDer, -85f, 0f, -10f)
+                .Con(Articulacion.CodoDer, -10f).Con(Articulacion.HombroIzq, -45f, 0f, 20f)
+                .Con(Articulacion.CodoIzq, -85f).Con(Articulacion.RodillaIzq, 14f)),
+            (0.2f, N.Con(Articulacion.Torso, 6f, 8f).Con(Articulacion.HombroDer, -70f).Con(Articulacion.CodoDer, -20f)));
     }
 }

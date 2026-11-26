@@ -837,5 +837,82 @@ namespace ChristmasGear.Tests
             Assert.AreEqual(3, j.BolasNieve);
             Assert.AreEqual(Postura.DePie, j.Postura);
         }
+
+        // Pelea del guardia sin cartucho
+
+        static Guardia CrearPeleador(Vector3 pos, Vector3 objetivo)
+        {
+            var g = FabricaPersonajes.CrearGuardia(pos, 0f);
+            g.TieneTaser = false;
+            g.Cerebro.Agredido(objetivo);
+            Vector3 hacia = objetivo - pos;
+            hacia.y = 0f;
+            g.transform.rotation = Quaternion.LookRotation(hacia);
+            return g;
+        }
+
+        [UnityTest]
+        public IEnumerator GuardiaSinCartucho_GolpeaYQuita20()
+        {
+            var gj = CrearGestor();
+            CrearPeleador(new Vector3(0f, 0f, 1f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            yield return new WaitForSeconds(1.2f);
+            Assert.AreEqual(Vida.Max - ReglasCombate.DanoGolpeGuardia, j.Vida.Actual);
+        }
+
+        [UnityTest]
+        public IEnumerator GolpeEnElHueco_Entra()
+        {
+            CrearPeleador(new Vector3(0f, 0f, 1f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Guardia g = Guardia.Todos[0];
+            yield return new WaitUntil(() => g.Pelea.Fase == FasePelea.Abierto);
+            Assert.AreEqual(ResultadoGolpe.Aturdio, j.Golpear());
+        }
+
+        [UnityTest]
+        public IEnumerator GolpeFueraDelHueco_Rebota()
+        {
+            CrearPeleador(new Vector3(0f, 0f, 1f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            Guardia g = Guardia.Todos[0];
+            yield return new WaitUntil(() => g.Pelea.Fase == FasePelea.Cubierto);
+            Assert.AreEqual(ResultadoGolpe.Bloqueado, j.Golpear());
+        }
+
+        [UnityTest]
+        public IEnumerator GuardiaArmadoCerca_NoUsaLaPelea()
+        {
+            var gj = CrearGestor();
+            var g = CrearAgresor(new Vector3(0f, 0f, 1f), Vector3.zero);
+            g.DistCaptura = 0f;
+            g.Alcance = 0f; // evita el taser: esta prueba solo comprueba que no usa la pelea cuerpo a cuerpo
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual(Vida.Max, j.Vida.Actual);
+        }
+
+        [UnityTest]
+        public IEnumerator CincoGolpes_Encierran()
+        {
+            var gj = CrearGestor();
+            CrearPeleador(new Vector3(0f, 0f, 1f), Vector3.zero);
+            var j = CrearJugador(Vector3.zero);
+            yield return null;
+            gj.Jugar();
+            for (int i = 0; i < 5; i++)
+            {
+                yield return new WaitForSeconds(1.2f);
+                if (gj.Estado == EstadoJuego.Celda) break;
+            }
+            Assert.AreEqual(EstadoJuego.Celda, gj.Estado);
+        }
     }
 }

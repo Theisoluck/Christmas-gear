@@ -143,6 +143,20 @@ namespace ChristmasGear.Juego
             if (Vida.Danar(cantidad)) GestorJuego.Encerrar();
         }
 
+        /// Golpe cuerpo a cuerpo del guardia: quita vida y empuja hacia atrás.
+        public void RecibirGolpe(Vector3 desde)
+        {
+            if (Aturdido || Agarrado) return;
+            Vector3 empujeDir = transform.position - desde;
+            empujeDir.y = 0f;
+            if (empujeDir.sqrMagnitude < 0.0001f) empujeDir = -transform.forward;
+            empujeDir.Normalize();
+            sinControl = ReglasCombate.Retroceso;
+            empuje = empujeDir * 1.5f;
+            if (animador != null) animador.Reproducir(BibliotecaPoses.Tambaleo);
+            RecibirDano(ReglasCombate.DanoGolpeGuardia);
+        }
+
         void ActualizarAturdimiento(float dt)
         {
             if (tiempoAturdimiento <= 0f) return;
@@ -152,6 +166,23 @@ namespace ChristmasGear.Juego
             Aturdido = false;
             if (temblando != null) temblando.localPosition = basePosTemblor;
             temblando = null;
+        }
+
+        public void CancelarAturdimiento()
+        {
+            tiempoAturdimiento = 0f;
+            Aturdido = false;
+            if (temblando != null) temblando.localPosition = basePosTemblor;
+            temblando = null;
+        }
+
+        public void CancelarForcejeo()
+        {
+            if (!Agarrado) return;
+            var g = AgarradoPor;
+            AgarradoPor = null;
+            if (animador != null) animador.Liberar();
+            if (g != null) g.SoltarAgarre();
         }
 
         /// Un guardia alertado lo alcanza: el temblor se convierte en forcejeo.
