@@ -33,11 +33,13 @@ namespace ChristmasGear.EditorTools
         static readonly Color Negro = new Color(0.1f, 0.11f, 0.13f);
 
         static Transform nivel;
+        static readonly List<CamaraVigilancia> camaras = new List<CamaraVigilancia>();
 
         [MenuItem("Christmas Gear/Construir fábrica")]
         public static void Construir()
         {
             var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            camaras.Clear();
             nivel = new GameObject("Nivel").transform;
 
             Ambiente();
@@ -54,6 +56,7 @@ namespace ChristmasGear.EditorTools
             superficie.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             superficie.BuildNavMesh();
             GuardarNavMesh(superficie);
+            AccesoPuzzle();
 
             Personajes();
             Logica();
@@ -122,6 +125,81 @@ namespace ChristmasGear.EditorTools
             caja.isTrigger = true;
             caja.size = tam;
             return go;
+        }
+
+        static CamaraVigilancia CrearCamara(string id, float x, float z, float yaw, float alcance = 9f)
+        {
+            var go = new GameObject("CamaraVigilancia_" + id);
+            go.transform.SetParent(nivel, false);
+            go.transform.position = new Vector3(x, 0f, z);
+            FabricaPersonajes.Pieza(PrimitiveType.Cube, go.transform, new Vector3(0f, 3.2f, 0f),
+                new Vector3(0.5f, 0.4f, 0.8f), Negro);
+            var camara = go.AddComponent<CamaraVigilancia>();
+            camara.Id = id;
+            camara.YawInicial = yaw;
+            camara.Alcance = alcance;
+            camaras.Add(camara);
+            return camara;
+        }
+
+        static void PanelCamaras(float x, float z)
+        {
+            var panel = Volumen("PanelCamaras", new Vector3(x, 1f, z), new Vector3(2f, 2f, 2f))
+                .AddComponent<DispositivoCamaras>();
+            panel.Camaras = camaras.ToArray();
+            Bloque("CajaPanel", new Vector3(x, 1.2f, z - 0.5f), new Vector3(1f, 1.4f, 0.4f), Amarillo);
+            Bloque("PantallaPanel", new Vector3(x, 1.4f, z - 0.72f), new Vector3(0.6f, 0.5f, 0.05f), Verde);
+        }
+
+        static void Documento(string nombre, float x, float z, string titulo, string texto)
+        {
+            var documento = Volumen(nombre, new Vector3(x, 1f, z), new Vector3(2f, 2f, 2f))
+                .AddComponent<DocumentoFabrica>();
+            documento.Titulo = titulo;
+            documento.Texto = texto;
+            Bloque("Papel", new Vector3(x, 0.06f, z), new Vector3(0.6f, 0.06f, 0.4f), Nieve);
+        }
+
+        static void Monticulo(float x, float z)
+        {
+            var go = new GameObject("MonticuloNieve");
+            go.transform.SetParent(nivel, false);
+            go.transform.position = new Vector3(x, 0f, z);
+            var zona = go.AddComponent<BoxCollider>();
+            zona.isTrigger = true;
+            zona.size = new Vector3(1.4f, 1f, 1.4f);
+            zona.center = new Vector3(0f, 0.5f, 0f);
+            FabricaPersonajes.Pieza(PrimitiveType.Sphere, go.transform, new Vector3(0f, 0.15f, 0f),
+                new Vector3(1.2f, 0.4f, 1.1f), Nieve, patron: Patron.Nieve);
+            FabricaPersonajes.Pieza(PrimitiveType.Sphere, go.transform, new Vector3(0.25f, 0.3f, 0.1f),
+                new Vector3(0.5f, 0.35f, 0.5f), Color.white, patron: Patron.Nieve);
+            go.AddComponent<MonticuloNieve>();
+        }
+
+        static void MontonRegalos(float x, float z)
+        {
+            var m = FabricaPersonajes.CrearMontonRegalos(new Vector3(x, 0f, z));
+            m.transform.SetParent(nivel, true);
+        }
+
+        /// Lector y compuerta del muelle. Se crean después de hornear la NavMesh para que la puerta
+        /// no cierre el paso en la navegación de los guardias cuando el jugador aún no la abre.
+        static void AccesoPuzzle()
+        {
+            var lectorGo = Bloque("LectorNieve", new Vector3(0f, 1.5f, 34.5f), new Vector3(1.4f, 1.8f, 0.25f), Amarillo);
+            lectorGo.isStatic = false;
+            var lector = lectorGo.AddComponent<SensorNieveAcceso>();
+            var luz = Bloque("LuzLector", new Vector3(0f, 2.15f, 34.3f), new Vector3(0.5f, 0.25f, 0.1f), Rojo);
+            // Sin colisionador: la bola debe golpear el lector, no la bombilla que tiene delante.
+            UnityEngine.Object.DestroyImmediate(luz.GetComponent<Collider>());
+            luz.isStatic = false;
+            lector.Luz = luz.GetComponent<Renderer>();
+            lector.MaterialCerrado = Paleta.Mat(Rojo);
+            lector.MaterialAbierto = Paleta.Mat(Verde);
+
+            var puertaGo = Bloque("PuertaAcceso", new Vector3(0f, 1.75f, 38f), new Vector3(8f, 3.5f, 0.4f), Acero);
+            puertaGo.isStatic = false;
+            lector.Puerta = puertaGo.AddComponent<PuertaAcceso>();
         }
 
         static void Lampara(float x, float y, float z, Color color, float intensidad = 1.4f, float rango = 9f)
@@ -242,10 +320,18 @@ namespace ChristmasGear.EditorTools
             Suelo("CajaMuelle", new Vector3(6f, 0f, 33f), new Vector3(2f, 1.4f, 2f), Madera, true);
             Pino(-12f, 4f);
             Pino(12f, 2f);
+            Monticulo(-4f, 7f);
+            Monticulo(4f, 27f);
+            MontonRegalos(5f, 13f);
+            Documento("InstruccionLector", 0f, 30f, "LECTOR NIEVE",
+                "Los sensores del muelle se activan con una bola de nieve. Recoge con E, lanza con F y pasa antes de que el guardia investigue.");
             Volumen("EtapaAcceso", new Vector3(0f, 1.5f, 40f), new Vector3(8f, 3f, 3f))
                 .AddComponent<DisparadorEtapaFabrica>().Desde = EtapaFabrica.Acceso;
             Lampara(-9f, 3.4f, 34f, new Color(1f, 0.78f, 0.5f));
             Lampara(9f, 3.4f, 20f, new Color(1f, 0.78f, 0.5f));
+            CrearCamara("MuelleOeste", -12f, 30f, 180f);
+            CrearCamara("MuelleEste", 12f, 14f, 0f);
+            Documento("NotaMuelle", -13f, 18f, "ALBARÁN", "Solicitud 47: una carga navideña llega sin precinto. Firma: J. Arce.");
         }
 
         static void Linea()
@@ -270,6 +356,8 @@ namespace ChristmasGear.EditorTools
             disparador.Mensaje = "Zona de armamento al norte";
             Lampara(0f, 4.2f, 52f, new Color(0.7f, 0.85f, 1f));
             Lampara(0f, 4.2f, 78f, new Color(0.7f, 0.85f, 1f));
+            CrearCamara("LineaCentro", 0f, 66f, 0f);
+            Documento("TurnoLinea", -9f, 66f, "TURNO NOCHE", "Nadie abre la cinta 2 sin autorización. Los bultos salen hacia el norte.");
         }
 
         static void Almacen()
@@ -292,6 +380,9 @@ namespace ChristmasGear.EditorTools
             disparador.Mensaje = "Zona de producción. Algo grande se mueve ahí";
             Lampara(-3f, 4.2f, 108f, new Color(1f, 0.6f, 0.45f));
             Lampara(7f, 4.2f, 124f, new Color(1f, 0.6f, 0.45f));
+            CrearCamara("AlmacenSur", 2f, 112f, 90f, 10f);
+            PanelCamaras(-13f, 108f);
+            Documento("Inventario", 7f, 116f, "INVENTARIO", "Espuma, nieve y humo. Todo de juguete. Ningún proyectil perfora chalecos.");
         }
 
         static void Arena()
@@ -325,6 +416,7 @@ namespace ChristmasGear.EditorTools
             Bloque("SenalSalida", new Vector3(7f, 3f, 224f), new Vector3(3f, 0.8f, 0.2f), Verde);
             Volumen("MetaFabrica", new Vector3(7f, 1f, 222f), new Vector3(4f, 2f, 2f)).AddComponent<MetaFabrica>();
             Lampara(7f, 4f, 205f, new Color(0.6f, 1f, 0.7f));
+            CrearCamara("Salida", 0f, 206f, 0f);
         }
 
         static void Decoracion()
@@ -395,10 +487,10 @@ namespace ChristmasGear.EditorTools
             Llamada(radioInicial, "INT. FÁBRICA 102.5", 102.5f, new[]
             {
                 "Sebastian|Dorian, la corporación trae a Santa a esta fábrica. La entrada del bosque ya no sirve.",
-                "Sebastian|Tienes que cruzar el muelle, la línea y el almacén. Hay un guardia gigante en producción: evítalo si puedes.",
+                "Sebastian|En el muelle hay un lector de nieve: recoge con E y lanza con F. Ocúltate en los regalos si el guardia se acerca.",
                 "Dorian|¿Y después?",
                 "Sebastian|La salida de emergencia se bloquea en cuanto salte la alarma. Busca el panel cuando todo acabe.",
-                "Sebastian|Las cámaras todavía no están cableadas. Aprovecha. Pero los guardias sí te ven."
+                "Sebastian|Las cámaras giran por los pasillos. En el almacén hay un panel que corta su señal. Los guardias también te ven."
             });
             gestor.RadioInicial = radioInicial;
 

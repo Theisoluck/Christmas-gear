@@ -10,6 +10,7 @@ namespace ChristmasGear.Tests
         {
             var m = new MisionFabrica();
             Assert.AreEqual(EtapaFabrica.Acceso, m.Etapa);
+            Assert.IsFalse(m.AccesoAbierto);
             Assert.IsFalse(m.AlmacenAbierto);
             Assert.IsFalse(m.JefeDerrotado);
             Assert.IsFalse(m.AlarmaGeneral);
@@ -20,8 +21,28 @@ namespace ChristmasGear.Tests
         public void AvanzarDesdeAcceso_EntraEnInfiltracion()
         {
             var m = new MisionFabrica();
+            Assert.IsTrue(m.AbrirAcceso());
             Assert.IsTrue(m.Avanzar(EtapaFabrica.Acceso));
             Assert.AreEqual(EtapaFabrica.Infiltracion, m.Etapa);
+        }
+
+        [Test]
+        public void SinAbrirElLector_NoSePuedeSalirDelMuelle()
+        {
+            var m = new MisionFabrica();
+            Assert.IsFalse(m.Avanzar(EtapaFabrica.Acceso));
+            Assert.AreEqual(EtapaFabrica.Acceso, m.Etapa);
+            Assert.IsFalse(m.AccesoAbierto);
+        }
+
+        [Test]
+        public void AbrirLectorFueraDelAcceso_SeRechaza()
+        {
+            var m = new MisionFabrica();
+            m.AbrirAcceso();
+            m.Avanzar(EtapaFabrica.Acceso);
+            Assert.IsFalse(m.AbrirAcceso());
+            Assert.IsTrue(m.AccesoAbierto);
         }
 
         [Test]
@@ -45,6 +66,7 @@ namespace ChristmasGear.Tests
         public void AlEntrarEnAlmacen_SeAbreLaPuerta()
         {
             var m = new MisionFabrica();
+            m.AbrirAcceso();
             m.Avanzar(EtapaFabrica.Acceso);
             Assert.IsFalse(m.AlmacenAbierto);
             m.Avanzar(EtapaFabrica.Infiltracion);
@@ -93,6 +115,7 @@ namespace ChristmasGear.Tests
         public void SecuenciaCompleta_LlegaACompletada()
         {
             var m = new MisionFabrica();
+            m.AbrirAcceso();
             m.Avanzar(EtapaFabrica.Acceso);
             m.Avanzar(EtapaFabrica.Infiltracion);
             m.Avanzar(EtapaFabrica.Almacen);
@@ -112,6 +135,7 @@ namespace ChristmasGear.Tests
             m.Completar();
             m.Reiniciar();
             Assert.AreEqual(EtapaFabrica.Acceso, m.Etapa);
+            Assert.IsFalse(m.AccesoAbierto);
             Assert.IsFalse(m.AlmacenAbierto);
             Assert.IsFalse(m.JefeDerrotado);
             Assert.IsFalse(m.AlarmaGeneral);
@@ -122,13 +146,16 @@ namespace ChristmasGear.Tests
         public void Objetivo_ExplicaLaEtapaActual()
         {
             var m = new MisionFabrica();
-            Assert.That(m.Objetivo, Does.Contain("muelle"));
+            Assert.That(m.Objetivo, Does.Contain("lector"));
+            m.AbrirAcceso();
+            Assert.That(m.Objetivo, Does.Contain("compuerta"));
             LlegarAlEscape(m);
             Assert.That(m.Objetivo, Does.Contain("salida"));
         }
 
         static void LlegarAlJefe(MisionFabrica m)
         {
+            m.AbrirAcceso();
             m.Avanzar(EtapaFabrica.Acceso);
             m.Avanzar(EtapaFabrica.Infiltracion);
             m.Avanzar(EtapaFabrica.Almacen);

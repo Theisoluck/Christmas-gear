@@ -29,7 +29,8 @@ Cierre de fase: 131 tests EditMode previos + nuevos en verde, captura de los cin
 - `Nucleo/Vigilancia.cs` y `Juego/CamaraVigilancia.cs`: conos giratorios, confirmación de detección, aviso a `DirectorAlerta`, desactivación por panel.
 - Guardias de patrulla en los cinco sectores con rutas y ángulos propios, escondites (cajas, estanterías, conductos) y coberturas.
 - `Juego/DispositivoCamaras.cs` (panel que desactiva cámaras) y documentos de narración ambiental.
-- Pruebas EditMode de `Vigilancia`; PlayMode de detección, pérdida, investigación y regreso a patrulla.
+- Primer puzle: `Nucleo/MisionFabrica` con `AccesoAbierto`, `Juego/SensorNieveAcceso.cs` y `Juego/PuertaAcceso.cs`. Montones de nieve y regalos en el muelle; el lector se activa con `F` y abre la compuerta.
+- Pruebas EditMode de `Vigilancia` y del bloqueo de avance sin lector; PlayMode de detección, pérdida, investigación y regreso a patrulla.
 
 ## Fase 3. Arsenal no letal
 

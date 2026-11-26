@@ -5,6 +5,7 @@ namespace ChristmasGear.Nucleo
     public class MisionFabrica
     {
         public EtapaFabrica Etapa { get; private set; }
+        public bool AccesoAbierto { get; private set; }
         public bool AlmacenAbierto { get; private set; }
         public bool JefeDerrotado { get; private set; }
         public bool AlarmaGeneral { get; private set; }
@@ -12,7 +13,7 @@ namespace ChristmasGear.Nucleo
 
         public string Objetivo => Etapa switch
         {
-            EtapaFabrica.Acceso => "Accede al muelle sin que te vean",
+            EtapaFabrica.Acceso => AccesoAbierto ? "Pasa la compuerta del muelle" : "Recoge nieve y abre el lector del muelle",
             EtapaFabrica.Infiltracion => "Infiltra la línea de ensamblaje",
             EtapaFabrica.Almacen => "Registra el almacén de armamento",
             EtapaFabrica.Jefe => "Detén al guardia gigante",
@@ -20,11 +21,20 @@ namespace ChristmasGear.Nucleo
             _ => "Misión completada"
         };
 
+        /// El lector del muelle solo admite una bola de nieve y solo sirve durante el acceso.
+        public bool AbrirAcceso()
+        {
+            if (Etapa != EtapaFabrica.Acceso || AccesoAbierto) return false;
+            AccesoAbierto = true;
+            return true;
+        }
+
         /// Avanza una etapa solo si el disparador pertenece a la etapa actual.
-        /// La pelea del jefe tiene su propia transición: no se puede saltar derrotándolo.
+        /// El acceso exige haber abierto el lector; la pelea del jefe tiene su propia transición.
         public bool Avanzar(EtapaFabrica desde)
         {
             if (desde != Etapa || Etapa == EtapaFabrica.Jefe || Etapa == EtapaFabrica.Completada) return false;
+            if (desde == EtapaFabrica.Acceso && !AccesoAbierto) return false;
             Etapa = (EtapaFabrica)((int)Etapa + 1);
             if (Etapa == EtapaFabrica.Almacen) AlmacenAbierto = true;
             return true;
@@ -66,6 +76,7 @@ namespace ChristmasGear.Nucleo
         public void Reiniciar()
         {
             Etapa = EtapaFabrica.Acceso;
+            AccesoAbierto = false;
             AlmacenAbierto = false;
             JefeDerrotado = false;
             AlarmaGeneral = false;

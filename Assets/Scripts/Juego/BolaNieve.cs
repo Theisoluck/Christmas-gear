@@ -19,7 +19,12 @@ namespace ChristmasGear.Juego
             impacto = true;
             var g = c.collider.GetComponentInParent<Guardia>();
             if (g != null) g.Golpeado(Origen);
-            else BusRuido.Emitir(transform.position, Ruido.RadioBolaNieve);
+            else
+            {
+                var sensor = c.collider.GetComponentInParent<SensorNieveAcceso>();
+                if (sensor != null) sensor.AlImpactar(Origen);
+                BusRuido.Emitir(transform.position, Ruido.RadioBolaNieve);
+            }
             Destroy(gameObject);
         }
     }

@@ -43,6 +43,8 @@ namespace ChristmasGear.Juego
             return cambio;
         }
 
+        public bool AbrirAcceso() => Notificar(Mision.AbrirAcceso(), "Lector activado. Compuerta abierta");
+
         public bool AbrirAlmacen() => Notificar(Mision.AbrirAlmacen(), "Almacén abierto");
 
         public bool DerrotarJefe() => Notificar(Mision.DerrotarJefe(), "Alarma general. Salida bloqueada");

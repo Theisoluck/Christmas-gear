@@ -100,6 +100,10 @@ Presupuesto inicial: hasta 1200 GameObjects, 900 renderers y 16 luces. Sin postp
 
 Cada fase termina con tests focales, reconstrucción de escena, captura y revisión del consola antes de seguir.
 
+### Primer puzle: lector de nieve
+
+El acceso no se resuelve cruzando un pasillo. En el muelle hay un lector cerrado y una compuerta: Dorian debe recoger nieve de un montón con `E`, acercarse esquivando al guardia y a las cámaras, y lanzar una bola con `F`. El impacto abre la compuerta y permite avanzar a infiltración; el ruido del lanzamiento puede hacer que el guardia investigue. Hay un segundo montón de nieve para reintentar y una pila de regalos para ponerse una caja con `G`. La FSM guarda `AccesoAbierto` y no avanza desde `Acceso` sin el lector activado.
+
 ## 7. Riesgos
 
 - El árbolbaseline ya no está limpio del todo: quedan fuera `Captures/`, `dev/`, `Assets/_Recovery/`, `.mcp.json`, `.superpowers/` y un icono de tutorial modificado. Ninguno es necesario para la misión.

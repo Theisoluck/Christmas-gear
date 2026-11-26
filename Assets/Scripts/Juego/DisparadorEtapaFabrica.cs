@@ -14,7 +14,13 @@ namespace ChristmasGear.Juego
         {
             if (otro.GetComponent<Jugador>() == null) return;
             var control = ControlMisionFabrica.Instancia;
-            if (control == null || !control.Avanzar(Desde)) return;
+            if (control == null) return;
+            if (Desde == EtapaFabrica.Acceso && !control.Mision.AccesoAbierto)
+            {
+                control.Avisar("El lector del muelle sigue cerrado: lanza una bola de nieve con F");
+                return;
+            }
+            if (!control.Avanzar(Desde)) return;
             if (!string.IsNullOrEmpty(Mensaje)) control.Avisar(Mensaje);
         }
     }
