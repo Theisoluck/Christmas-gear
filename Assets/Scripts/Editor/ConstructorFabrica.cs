@@ -145,12 +145,12 @@ namespace ChristmasGear.EditorTools
         static void MuroX(float x, float z0, float z1, float alto = 4f)
             => Suelo("Muro", new Vector3(x, 0f, (z0 + z1) * 0.5f), new Vector3(0.6f, alto, z1 - z0), Concreto);
 
-        /// Pasillo central de 8 m con bahías a los lados. `huecos` son pares [entrada, salida] de z.
+        /// Pasillo central de 6 m con bahías a los lados. `huecos` son pares [entrada, salida] de z.
         static void Pasillo(float z0, float z1, params float[] huecos)
         {
             for (int lado = -1; lado <= 1; lado += 2)
             {
-                float x = 4f * lado;
+                float x = 3f * lado;
                 float inicio = z0;
                 for (int i = 0; i + 1 < huecos.Length; i += 2)
                 {
@@ -278,7 +278,7 @@ namespace ChristmasGear.EditorTools
             lector.MaterialCerrado = Paleta.Mat(Rojo);
             lector.MaterialAbierto = Paleta.Mat(Verde);
 
-            var puertaGo = Bloque("PuertaAcceso", new Vector3(0f, 1.75f, 38f), new Vector3(8f, 3.5f, 0.4f), Acero);
+            var puertaGo = Bloque("PuertaAcceso", new Vector3(0f, 1.75f, 38f), new Vector3(6f, 3.5f, 0.4f), Acero);
             puertaGo.isStatic = false;
             lector.Puerta = puertaGo.AddComponent<PuertaAcceso>();
 
@@ -346,7 +346,7 @@ namespace ChristmasGear.EditorTools
         }
 
         static void Zona(string nombre, Vector3 centro, Vector3 tam, ModoCamara modo, Vector3 rot,
-            Vector3 posicion, float fov, int prioridad = 0)
+            Vector3 posicion, float fov, int prioridad = 0, float transicion = 0.4f)
         {
             var z = Volumen(nombre, centro, tam).AddComponent<ZonaCamara>();
             z.Modo = modo;
@@ -354,6 +354,7 @@ namespace ChristmasGear.EditorTools
             z.Posicion = posicion;
             z.CampoVision = fov;
             z.Prioridad = prioridad;
+            z.Transicion = transicion;
         }
 
         // ---------- escenario ----------
@@ -388,7 +389,7 @@ namespace ChristmasGear.EditorTools
 
         static void Muelle()
         {
-            // Exterior nevado: pasillo central de 8 m, camiones y contenedores en bahías laterales.
+            // Exterior nevado: pasillo central de 6 m, camiones y contenedores en bahías laterales.
             Suelo("Muelle", new Vector3(0f, 0f, 6f), new Vector3(26f, 0.35f, 16f), Nieve);
             Pasillo(-7f, 38f, 14f, 22f, 26f, 34f);
             for (int i = 0; i < 2; i++)
@@ -400,25 +401,25 @@ namespace ChristmasGear.EditorTools
             }
             Suelo("CasetaVigilancia", new Vector3(12f, 0f, 30f), new Vector3(4f, 2.8f, 4f), Acero, true);
             Bloque("VentanaCaseta", new Vector3(9.9f, 1.8f, 30f), new Vector3(0.2f, 1f, 2.4f), Cristal);
-            MuroZ(38f, -15f, -4f);
-            MuroZ(38f, 4f, 15f);
-            Bloque("DintelMuelle", new Vector3(0f, 3.6f, 38f), new Vector3(8f, 0.8f, 0.6f), Acero);
+            MuroZ(38f, -15f, -3f);
+            MuroZ(38f, 3f, 15f);
+            Bloque("DintelMuelle", new Vector3(0f, 3.6f, 38f), new Vector3(6f, 0.8f, 0.6f), Acero);
             Suelo("CajaMuelle", new Vector3(-6f, 0f, 18f), new Vector3(2f, 1.2f, 2f), Madera, true);
             Suelo("CajaMuelle", new Vector3(6f, 0f, 30f), new Vector3(2f, 1.4f, 2f), Madera, true);
             Pino(-12f, 4f);
             Pino(12f, 2f);
-            Monticulo(-2.5f, 8f);
+            Monticulo(-2f, 8f);
             // Este montón queda a la vista del lector: recoger y lanzar sin cambiar de sitio.
             Monticulo(0f, 27f);
             MontonRegalos(3f, 18f);
             Documento("InstruccionLector", 0f, 30f, "LECTOR NIEVE",
                 "Recoge nieve en el montón con E. Quédate mirando al lector amarillo y lanza con F desde cerca: el impacto abre la compuerta.");
-            Volumen("EtapaAcceso", new Vector3(0f, 1.5f, 40f), new Vector3(8f, 3f, 3f))
+            Volumen("EtapaAcceso", new Vector3(0f, 1.5f, 40f), new Vector3(6f, 3f, 3f))
                 .AddComponent<DisparadorEtapaFabrica>().Desde = EtapaFabrica.Acceso;
             Lampara(-2f, 3.4f, 32f, new Color(1f, 0.78f, 0.5f));
             Lampara(3f, 3.4f, 20f, new Color(1f, 0.78f, 0.5f));
-            CrearCamara("MuelleOeste", -3f, 30f, 180f);
-            CrearCamara("MuelleEste", 3f, 14f, 0f);
+            CrearCamara("MuelleOeste", -1.8f, 30f, 180f);
+            CrearCamara("MuelleEste", 1.8f, 14f, 0f);
             Documento("NotaMuelle", -13f, 18f, "ALBARÁN", "Solicitud 47: una carga navideña llega sin precinto. Firma: J. Arce.");
         }
 
@@ -434,18 +435,18 @@ namespace ChristmasGear.EditorTools
                 Suelo("Maquina", new Vector3(12f, 0f, z + 4f), new Vector3(3.5f, 2.4f, 4f), Acero, true);
             }
             Suelo("Armario", new Vector3(-10f, 0f, 74f), new Vector3(2f, 2.2f, 3f), Oxido, true);
-            Suelo("CajaLinea", new Vector3(2f, 0f, 58f), new Vector3(1.8f, 1.2f, 1.8f), Madera, true);
-            Suelo("CajaLinea", new Vector3(-2f, 0f, 80f), new Vector3(1.8f, 1.2f, 1.8f), Madera, true);
-            MuroZ(90f, -15f, -4f);
-            MuroZ(90f, 4f, 15f);
-            Bloque("DintelLinea", new Vector3(0f, 3.6f, 90f), new Vector3(8f, 0.8f, 0.6f), Amarillo);
-            var disparador = Volumen("EtapaInfiltracion", new Vector3(0f, 1.5f, 90f), new Vector3(8f, 3f, 3f))
+            Suelo("CajaLinea", new Vector3(1.6f, 0f, 58f), new Vector3(1.8f, 1.2f, 1.8f), Madera, true);
+            Suelo("CajaLinea", new Vector3(-1.6f, 0f, 80f), new Vector3(1.8f, 1.2f, 1.8f), Madera, true);
+            MuroZ(90f, -15f, -3f);
+            MuroZ(90f, 3f, 15f);
+            Bloque("DintelLinea", new Vector3(0f, 3.6f, 90f), new Vector3(6f, 0.8f, 0.6f), Amarillo);
+            var disparador = Volumen("EtapaInfiltracion", new Vector3(0f, 1.5f, 90f), new Vector3(6f, 3f, 3f))
                 .AddComponent<DisparadorEtapaFabrica>();
             disparador.Desde = EtapaFabrica.Infiltracion;
             disparador.Mensaje = "Zona de armamento al norte";
             Lampara(0f, 4.2f, 52f, new Color(0.7f, 0.85f, 1f));
             Lampara(0f, 4.2f, 78f, new Color(0.7f, 0.85f, 1f));
-            CrearCamara("LineaCentro", -2.8f, 66f, 0f);
+            CrearCamara("LineaCentro", -1.8f, 66f, 0f);
             Documento("TurnoLinea", -2f, 66f, "TURNO NOCHE", "Nadie abre la cinta 2 sin autorización. Los bultos salen hacia el norte.");
         }
 
@@ -461,16 +462,16 @@ namespace ChristmasGear.EditorTools
             Bloque("PantallaTerminal", new Vector3(-6f, 1.9f, 120f), new Vector3(1.6f, 1f, 0.15f), Verde);
             Suelo("MesaAlmacen", new Vector3(6f, 0f, 122f), new Vector3(3f, 1f, 1.6f), Madera, true);
             for (int i = 0; i < 3; i++) Regalo(2f + i * 1.6f, 104f, i == 1 ? Rojo : Verde);
-            MuroZ(130f, -15f, -4f);
-            MuroZ(130f, 4f, 15f);
-            Bloque("DintelAlmacen", new Vector3(0f, 3.6f, 130f), new Vector3(8f, 0.8f, 0.6f), Rojo);
-            var disparador = Volumen("EtapaAlmacen", new Vector3(0f, 1.5f, 130f), new Vector3(8f, 3f, 3f))
+            MuroZ(130f, -15f, -3f);
+            MuroZ(130f, 3f, 15f);
+            Bloque("DintelAlmacen", new Vector3(0f, 3.6f, 130f), new Vector3(6f, 0.8f, 0.6f), Rojo);
+            var disparador = Volumen("EtapaAlmacen", new Vector3(0f, 1.5f, 130f), new Vector3(6f, 3f, 3f))
                 .AddComponent<DisparadorEtapaFabrica>();
             disparador.Desde = EtapaFabrica.Almacen;
             disparador.Mensaje = "Zona de producción. Algo grande se mueve ahí";
             Lampara(0f, 4.2f, 102f, new Color(1f, 0.6f, 0.45f));
             Lampara(0f, 4.2f, 118f, new Color(1f, 0.6f, 0.45f));
-            CrearCamara("AlmacenSur", 2.8f, 112f, 180f, 10f);
+            CrearCamara("AlmacenSur", 1.8f, 112f, 180f, 10f);
             PanelCamaras(-13f, 120f);
             Documento("Inventario", 7f, 116f, "INVENTARIO", "Espuma, nieve y humo. Todo de juguete. Ningún proyectil perfora chalecos.");
             Arma(TipoArma.Espuma, -9f, 100f, 4);
@@ -529,9 +530,9 @@ namespace ChristmasGear.EditorTools
             Suelo("MaquinaArena", new Vector3(0f, 0f, 148f), new Vector3(3f, 1.6f, 2.4f), Oxido, true);
             Suelo("MaquinaArena", new Vector3(-4f, 0f, 172f), new Vector3(2.4f, 2f, 2.4f), Acero, true);
             Suelo("CajaArena", new Vector3(4f, 0f, 158f), new Vector3(1.8f, 1.4f, 1.8f), Madera, true);
-            MuroZ(180f, -15f, -4f);
-            MuroZ(180f, 4f, 15f);
-            Bloque("DintelArena", new Vector3(0f, 3.6f, 180f), new Vector3(8f, 0.8f, 0.6f), Amarillo);
+            MuroZ(180f, -15f, -3f);
+            MuroZ(180f, 3f, 15f);
+            Bloque("DintelArena", new Vector3(0f, 3.6f, 180f), new Vector3(6f, 0.8f, 0.6f), Amarillo);
             Lampara(0f, 5.5f, 155f, new Color(1f, 0.5f, 0.35f), 2f, 12f);
             Lampara(0f, 5.5f, 172f, new Color(1f, 0.5f, 0.35f), 2f, 12f);
 
@@ -544,7 +545,7 @@ namespace ChristmasGear.EditorTools
             puertaGo.name = "CompuertaEmergencia";
             puertaGo.transform.SetParent(nivel, false);
             puertaGo.transform.position = new Vector3(0f, 1.6f, 180f);
-            puertaGo.transform.localScale = new Vector3(8f, 3.2f, 0.5f);
+            puertaGo.transform.localScale = new Vector3(6f, 3.2f, 0.5f);
             puertaGo.GetComponent<Renderer>().sharedMaterial = Paleta.Mat(Oxido, Patron.Metal);
             compuertaEmergencia = puertaGo.AddComponent<CompuertaEmergencia>();
             if (panelEmergencia != null) panelEmergencia.Compuerta = compuertaEmergencia;
@@ -566,7 +567,7 @@ namespace ChristmasGear.EditorTools
             Bloque("SenalSalida", new Vector3(0f, 3f, 224f), new Vector3(3f, 0.8f, 0.2f), Verde);
             Volumen("MetaFabrica", new Vector3(0f, 1f, 222f), new Vector3(4f, 2f, 2f)).AddComponent<MetaFabrica>();
             Lampara(0f, 4f, 205f, new Color(0.6f, 1f, 0.7f));
-            CrearCamara("Salida", -2.8f, 206f, 0f);
+            CrearCamara("Salida", -1.8f, 206f, 0f);
         }
 
         static void Decoracion()
@@ -609,7 +610,7 @@ namespace ChristmasGear.EditorTools
             go.transform.position = new Vector3(x, 0f, z);
             var caja = go.AddComponent<BoxCollider>();
             caja.isTrigger = true;
-            caja.size = new Vector3(8f, 3f, 2f);
+            caja.size = new Vector3(6f, 3f, 2f);
             caja.center = new Vector3(0f, 1.5f, 0f);
             go.AddComponent<PuntoControl>().Indice = indice;
         }
@@ -655,18 +656,31 @@ namespace ChristmasGear.EditorTools
 
         static void Camaras()
         {
-            // Encuadres cenitales fijos por sala: altura e inclinación calculadas para cubrir cada
-            // volumen completo con cortes secos. RetencionDireccion evita girar al cortar.
-            Zona("CamaraMuelle", new Vector3(0f, 2f, 20f), new Vector3(30f, 6f, 40f),
-                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 24f, 3f), 65f);
-            Zona("CamaraLinea", new Vector3(0f, 2f, 65f), new Vector3(30f, 6f, 50f),
-                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 30f, 43f), 65f, 1);
-            Zona("CamaraAlmacen", new Vector3(0f, 2f, 110f), new Vector3(30f, 6f, 40f),
-                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 24f, 93f), 65f);
-            Zona("CamaraArena", new Vector3(0f, 2f, 155f), new Vector3(30f, 6f, 50f),
-                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 30f, 133f), 65f, 1);
-            Zona("CamaraSalida", new Vector3(0f, 2f, 203f), new Vector3(30f, 6f, 45f),
-                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(-8f, 28f, 183f), 65f);
+            // Encuadres fijos por tramo de pasillo: oblicuo cerrado (55°, 12 m, FOV 50) para que
+            // Dorian y los guardias se vean grandes, y cenital solo en el puzle y en la pelea.
+            // Cada zona se funde con la siguiente en 0,4 s en lugar de cortar en seco.
+            Zona("CamaraMuelle", new Vector3(0f, 2f, 3f), new Vector3(30f, 6f, 20f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, -5f), 50f);
+            Zona("CamaraPuzzle", new Vector3(0f, 2f, 26f), new Vector3(30f, 6f, 26f),
+                ModoCamara.Fija, new Vector3(90f, 0f, 0f), new Vector3(0f, 24f, 30f), 50f, 0, 0.5f);
+            Zona("CamaraLineaSur", new Vector3(0f, 2f, 50f), new Vector3(30f, 6f, 22f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 42f), 50f);
+            Zona("CamaraLineaNorte", new Vector3(0f, 2f, 71f), new Vector3(30f, 6f, 20f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 63f), 50f);
+            Zona("CamaraLineaFin", new Vector3(0f, 2f, 88f), new Vector3(30f, 6f, 14f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 11f, 79f), 52f);
+            Zona("CamaraAlmacenSur", new Vector3(0f, 2f, 105f), new Vector3(30f, 6f, 20f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 98f), 50f);
+            Zona("CamaraAlmacenNorte", new Vector3(0f, 2f, 124f), new Vector3(30f, 6f, 18f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 116f), 50f);
+            Zona("CamaraArenaAcceso", new Vector3(0f, 2f, 143f), new Vector3(30f, 6f, 20f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 136f), 50f);
+            Zona("CamaraArenaJefe", new Vector3(0f, 2f, 166f), new Vector3(20f, 6f, 26f),
+                ModoCamara.Fija, new Vector3(90f, 0f, 0f), new Vector3(0f, 26f, 163f), 56f, 0, 0.5f);
+            Zona("CamaraSalida", new Vector3(0f, 2f, 191.5f), new Vector3(30f, 6f, 23f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 184f), 50f);
+            Zona("CamaraSalidaFin", new Vector3(0f, 2f, 215f), new Vector3(30f, 6f, 24f),
+                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 207f), 50f);
 
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -685,7 +699,8 @@ namespace ChristmasGear.EditorTools
                     if (m != null && !opacos.Contains(m)) opacos.Add(m);
             director.Opacos = opacos.ToArray();
             director.Transparentes = opacos.ConvertAll(Paleta.Transparente).ToArray();
-            camGo.transform.SetPositionAndRotation(new Vector3(0f, 11f, -8f), Quaternion.Euler(32f, 0f, 0f));
+            cam.fieldOfView = 50f;
+            camGo.transform.SetPositionAndRotation(new Vector3(0f, 12f, -5f), Quaternion.Euler(55f, 0f, 0f));
         }
     }
 }

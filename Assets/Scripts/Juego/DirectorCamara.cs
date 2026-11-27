@@ -3,16 +3,20 @@ using UnityEngine;
 
 namespace ChristmasGear.Juego
 {
-    /// Cámara en tercera persona desde arriba, con ángulo fijo, que sigue a Dorian y mira un poco hacia donde camina.
-    /// Una ZonaCamara puede reemplazar el encuadre mientras Dorian esté dentro (los cambios de zona son cortes).
-    /// Lo grande que tapa a Dorian o queda encima de él (techos, copas de pinos) se vuelve semitransparente.
+    /// Cámara oblicua desde arriba que sigue a Dorian de cerca. Una ZonaCamara puede fijar el encuadre
+    /// de un pasillo o sala, incluida una vista cenital, y se funde suavemente al entrar y al salir.
+    /// Lo grande que tapa a Dorian o queda encima de él (muros, techos, copas de pinos) se vuelve semitransparente.
     [RequireComponent(typeof(Camera))]
     public class DirectorCamara : MonoBehaviour
     {
-        public Vector3 Desplazamiento = new Vector3(0f, 7.6f, -4.9f);
-        public float Inclinacion = 57f;
-        public float CampoVision = 45f;
-        public float Anticipacion = 2.5f;
+        public Vector3 Desplazamiento = new Vector3(0f, 6.4f, -3.8f);
+        public float Inclinacion = 54f;
+        public float CampoVision = 50f;
+        public float Anticipacion = 1.6f;
+        /// Rapidez del seguimiento continuo fuera de las zonas fijas.
+        public float Suavizado = 6f;
+        /// Duración de la fusión al volver al seguimiento continuo.
+        public float TransicionZona = 0.45f;
         /// Solo se transparenta lo que es más alto que esto (metros): lo bajo nunca estorba.
         public float AlturaMinima = 1.2f;
         /// Pares de materiales preparados por el constructor del nivel (opaco y su versión transparente).
@@ -20,6 +24,13 @@ namespace ChristmasGear.Juego
         public Material[] Transparentes = new Material[0];
 
         const float Retardo = 0.25f;
+
+        struct Cuadro
+        {
+            public Vector3 Posicion;
+            public Quaternion Rotacion;
+            public float CampoVision;
+        }
 
         class Grupo
         {
@@ -35,12 +46,17 @@ namespace ChristmasGear.Juego
         readonly List<ZonaCamara> zonas = new List<ZonaCamara>();
         readonly List<Grupo> grupos = new List<Grupo>();
         Camera cam;
-        Vector3 foco;
+        Vector3 posicionCuadro;
+        Quaternion rotacionCuadro;
+        float fovCuadro;
+        float duracionTransicion;
+        float restoTransicion;
         bool primerCuadro = true;
 
         void Start()
         {
             cam = GetComponent<Camera>();
+            cam.orthographic = false;
             zonas.AddRange(FindObjectsByType<ZonaCamara>());
             zonas.Sort((a, b) => b.Prioridad.CompareTo(a.Prioridad));
             ArmarGrupos();
@@ -52,54 +68,94 @@ namespace ChristmasGear.Juego
             if (j == null) return;
             Vector3 p = j.transform.position;
 
-            bool corte = primerCuadro;
-            primerCuadro = false;
+            bool cambio = false;
             if (actual == null || !actual.Contiene(p))
             {
                 ZonaCamara nueva = null;
                 foreach (var z in zonas)
                     if (z.Contiene(p)) { nueva = z; break; }
-                if (nueva != actual) { actual = nueva; corte = true; }
+                if (nueva != actual) { actual = nueva; cambio = true; }
             }
 
-            float suave = corte ? 1f : 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime);
-            if (actual == null) Seguir(j, suave);
-            else Encuadrar(actual, j, suave);
+            Cuadro objetivo = actual == null ? ObjetivoSeguir(j) : ObjetivoZona(actual, j);
+            if (primerCuadro)
+            {
+                Aplicar(objetivo);
+                primerCuadro = false;
+            }
+            else
+            {
+                if (cambio)
+                {
+                    duracionTransicion = Mathf.Max(0.01f, actual == null ? TransicionZona : actual.Transicion);
+                    restoTransicion = duracionTransicion;
+                }
+
+                float alfa;
+                if (restoTransicion > 0f)
+                {
+                    restoTransicion = Mathf.Max(0f, restoTransicion - Time.unscaledDeltaTime);
+                    alfa = Mathf.SmoothStep(0f, 1f, 1f - restoTransicion / duracionTransicion);
+                }
+                else alfa = 1f - Mathf.Exp(-Suavizado * Time.unscaledDeltaTime);
+
+                posicionCuadro = Vector3.Lerp(posicionCuadro, objetivo.Posicion, alfa);
+                rotacionCuadro = Quaternion.Slerp(rotacionCuadro, objetivo.Rotacion, alfa);
+                fovCuadro = Mathf.Lerp(fovCuadro, objetivo.CampoVision, alfa);
+                Aplicar();
+            }
 
             Transparentar(j);
         }
 
-        void Seguir(Jugador j, float suave)
+        Cuadro ObjetivoSeguir(Jugador j)
         {
             Vector3 frente = j.transform.forward;
             frente.y = 0f;
-            Vector3 objetivo = j.transform.position + frente.normalized * Anticipacion;
-            foco = suave >= 1f ? objetivo : Vector3.Lerp(foco, objetivo, suave);
-            cam.fieldOfView = CampoVision;
-            transform.SetPositionAndRotation(foco + Desplazamiento, Quaternion.Euler(Inclinacion, 0f, 0f));
+            if (frente.sqrMagnitude < 0.001f) frente = Vector3.forward;
+            Vector3 foco = j.transform.position + frente.normalized * Anticipacion;
+            return new Cuadro
+            {
+                Posicion = foco + Desplazamiento,
+                Rotacion = Quaternion.Euler(Inclinacion, 0f, 0f),
+                CampoVision = CampoVision
+            };
         }
 
-        void Encuadrar(ZonaCamara z, Jugador j, float suave)
+        Cuadro ObjetivoZona(ZonaCamara z, Jugador j)
         {
-            Vector3 p = j.transform.position;
-            foco = p;
-            cam.fieldOfView = z.CampoVision;
+            var cuadro = new Cuadro { CampoVision = z.CampoVision };
             switch (z.Modo)
             {
                 case ModoCamara.Fija:
-                    transform.SetPositionAndRotation(z.Posicion, Quaternion.Euler(z.Rotacion));
+                    cuadro.Posicion = z.Posicion;
+                    cuadro.Rotacion = Quaternion.Euler(z.Rotacion);
                     break;
                 case ModoCamara.MiraJugador:
-                    transform.position = z.Posicion;
-                    var mira = Quaternion.LookRotation(p + Vector3.up * 0.5f - z.Posicion);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, mira, suave);
+                    cuadro.Posicion = z.Posicion;
+                    cuadro.Rotacion = Quaternion.LookRotation(j.transform.position + Vector3.up * 0.5f - z.Posicion);
                     break;
                 case ModoCamara.Sigue:
-                    transform.rotation = Quaternion.Euler(z.Rotacion);
                     Vector3 offset = Quaternion.Euler(0f, z.Rotacion.y, 0f) * z.Desplazamiento;
-                    transform.position = Vector3.Lerp(transform.position, p + offset, suave);
+                    cuadro.Posicion = j.transform.position + offset;
+                    cuadro.Rotacion = Quaternion.Euler(z.Rotacion);
                     break;
             }
+            return cuadro;
+        }
+
+        void Aplicar(Cuadro cuadro)
+        {
+            posicionCuadro = cuadro.Posicion;
+            rotacionCuadro = cuadro.Rotacion;
+            fovCuadro = cuadro.CampoVision;
+            Aplicar();
+        }
+
+        void Aplicar()
+        {
+            transform.SetPositionAndRotation(posicionCuadro, rotacionCuadro);
+            cam.fieldOfView = fovCuadro;
         }
 
         // ---------- transparencias ----------

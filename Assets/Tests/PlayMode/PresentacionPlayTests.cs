@@ -26,6 +26,7 @@ namespace ChristmasGear.Tests
             foreach (var j in Object.FindObjectsByType<Jugador>()) Object.Destroy(j.gameObject);
             foreach (var g in Object.FindObjectsByType<Guardia>()) Object.Destroy(g.gameObject);
             foreach (var c in Object.FindObjectsByType<DirectorCamara>()) Object.Destroy(c.gameObject);
+            foreach (var z in Object.FindObjectsByType<ZonaCamara>()) Object.Destroy(z.gameObject);
             Object.Destroy(suelo);
             yield return null;
         }
@@ -181,6 +182,52 @@ namespace ChristmasGear.Tests
             yield return new WaitForSeconds(1.5f);
             Vector3 rel2 = cam.transform.position - j.transform.position;
             Assert.AreEqual(rel.z, rel2.z, 1.5f, "La cámara siguió a Dorian");
+        }
+
+        static ZonaCamara ZonaDePrueba(string nombre, float z, Vector3 posicion, Vector3 rotacion, float fov)
+        {
+            var go = new GameObject(nombre);
+            go.transform.position = new Vector3(0f, 2f, z);
+            var caja = go.AddComponent<BoxCollider>();
+            caja.isTrigger = true;
+            caja.size = new Vector3(20f, 6f, 10f);
+            var zona = go.AddComponent<ZonaCamara>();
+            zona.Modo = ModoCamara.Fija;
+            zona.Posicion = posicion;
+            zona.Rotacion = rotacion;
+            zona.CampoVision = fov;
+            // Duración larga para poder observar un cuadro intermedio incluso en batchmode.
+            zona.Transicion = 2f;
+            return zona;
+        }
+
+        [UnityTest]
+        public IEnumerator Camara_FundeEntrePasilloOblicuoYCenital()
+        {
+            var j = FabricaPersonajes.CrearJugador(Vector3.zero);
+            j.LeerTeclado = false;
+            var pasillo = ZonaDePrueba("PasilloOblicuo", 0f, new Vector3(0f, 12f, -5f), new Vector3(55f, 0f, 0f), 50f);
+            var cenital = ZonaDePrueba("PuzleCenital", 15f, new Vector3(0f, 24f, 15f), new Vector3(90f, 0f, 0f), 50f);
+            Assert.AreEqual(2f, pasillo.Transicion, "La zona de pasillo define duración de fusión");
+            Assert.AreEqual(2f, cenital.Transicion, "La zona cenital define duración de fusión");
+            var cam = new GameObject("Camara").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.gameObject.AddComponent<DirectorCamara>();
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(12f, cam.transform.position.y, 0.2f, "Empieza en el encuadre oblicuo");
+            Assert.That(cam.transform.eulerAngles.x, Is.InRange(50f, 60f), "Oblicuo alto");
+
+            j.Colocar(new Vector3(0f, 0f, 15f), 0);
+            yield return new WaitForSecondsRealtime(2.5f);
+            Assert.AreEqual(24f, cam.transform.position.y, 0.2f, "Termina en el cenital");
+            Assert.That(cam.transform.eulerAngles.x, Is.InRange(88f, 90f), "Cenital completo");
+
+            j.Colocar(Vector3.zero, 0);
+            yield return new WaitForSecondsRealtime(2.5f);
+            Assert.AreEqual(12f, cam.transform.position.y, 0.2f, "Vuelve al oblicuo");
+            Assert.That(cam.transform.eulerAngles.x, Is.InRange(50f, 60f), "Recupera la perspectiva");
         }
 
         static bool Transparente(Renderer r) => r.sharedMaterial.renderQueue >= 3000 && r.sharedMaterial.color.a < 0.9f;
