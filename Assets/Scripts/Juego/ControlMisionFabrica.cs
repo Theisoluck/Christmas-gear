@@ -28,7 +28,7 @@ namespace ChristmasGear.Juego
 
         void Update()
         {
-            if (Mision.Etapa == EtapaFabrica.Completada && GestorJuego.Instancia != null)
+            if (Mision.Etapa == EtapaFabrica.Completada && !CinematicaFinal.EnCurso && GestorJuego.Instancia != null)
                 GestorJuego.Instancia.Terminar();
         }
 
@@ -47,7 +47,12 @@ namespace ChristmasGear.Juego
 
         public bool AbrirAlmacen() => Notificar(Mision.AbrirAlmacen(), "Almacén abierto");
 
-        public bool DerrotarJefe() => Notificar(Mision.DerrotarJefe(), "Alarma general. Salida bloqueada");
+        public bool DerrotarJefe()
+        {
+            if (!Notificar(Mision.DerrotarJefe(), "Alarma general. Salida bloqueada")) return false;
+            if (DirectorAlerta.Existe) DirectorAlerta.Instancia.Disparar(transform.position);
+            return true;
+        }
 
         public bool AbrirSalida() => Notificar(Mision.AbrirSalida(), "Salida de emergencia abierta");
 
