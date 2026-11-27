@@ -147,6 +147,8 @@ namespace ChristmasGear.Tests
         {
             var m = new MisionFabrica();
             Assert.That(m.Objetivo, Does.Contain("lector"));
+            Assert.That(m.Objetivo, Does.Contain("con E"));
+            Assert.That(m.Objetivo, Does.Contain("con F"));
             m.AbrirAcceso();
             Assert.That(m.Objetivo, Does.Contain("compuerta"));
             LlegarAlEscape(m);

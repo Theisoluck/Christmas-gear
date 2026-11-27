@@ -88,6 +88,8 @@ La misión se reparte en componentes pequeños. `Nucleo` contiene reglas puras y
 
 Decoración integrada: árboles, guirnaldas, luces, cajas de regalo y carteles industriales navideños, con tono militar serio.
 
+Ajuste aprobado el 27/11: el recorrido no es una nave continua de 30 m, sino un pasillo central de 8 m con bahías laterales comunicadas por huecos y salas más pequeñas (arena de 16 m). Cada cámara de seguridad lleva un punto de vista en el suelo que cambia de color con su estado y un cono en el radar, para que se pueda planear la ruta desde los encuadres cenitales. El primer puzle se hace evidente: montón de nieve junto al lector, flechas y señal `F` en el suelo, blanco más grande, aviso en HUD y radio con los pasos exactos.
+
 Presupuesto inicial: hasta 1200 GameObjects, 900 renderers y 16 luces. Sin postprocesado nuevo.
 
 ## 6. Fases y verificación

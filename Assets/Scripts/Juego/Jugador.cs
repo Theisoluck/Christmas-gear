@@ -464,7 +464,20 @@ namespace ChristmasGear.Juego
             else if (!ConCaja && GuardiaAlFrente() != null) AccionDisponible = "X: Golpear";
             else if (monticuloCerca != null && BolasNieve < MaxBolas) AccionDisponible = "E: Recoger nieve";
             else if (montonCerca != null && !TieneCaja) AccionDisponible = "E: Tomar caja de regalo";
+            else if (BolasNieve > 0 && LectorAlFrente() != null) AccionDisponible = "F: LANZAR AL LECTOR";
             else AccionDisponible = "";
+        }
+
+        /// Aviso en pantalla mientras Dorian lleva nieve y mira al lector sin activar.
+        SensorNieveAcceso LectorAlFrente()
+        {
+            foreach (var sensor in FindObjectsByType<SensorNieveAcceso>(FindObjectsSortMode.None))
+            {
+                if (sensor.Activado) continue;
+                Vector3 d = sensor.transform.position - transform.position;
+                if (d.magnitude <= 9f && Vector3.Dot(transform.forward, d.normalized) > 0.75f) return sensor;
+            }
+            return null;
         }
 
         /// Tecla E fuera de la radio. Pública para las pruebas.

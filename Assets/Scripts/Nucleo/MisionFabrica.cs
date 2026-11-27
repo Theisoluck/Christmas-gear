@@ -13,7 +13,7 @@ namespace ChristmasGear.Nucleo
 
         public string Objetivo => Etapa switch
         {
-            EtapaFabrica.Acceso => AccesoAbierto ? "Pasa la compuerta del muelle" : "Recoge nieve y abre el lector del muelle",
+            EtapaFabrica.Acceso => AccesoAbierto ? "Pasa la compuerta del muelle" : "Recoge nieve con E y lanza con F al lector rojo del muelle",
             EtapaFabrica.Infiltracion => "Infiltra la línea de ensamblaje",
             EtapaFabrica.Almacen => "Registra el almacén de armamento",
             EtapaFabrica.Jefe => "Detén al guardia gigante",

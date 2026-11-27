@@ -18,7 +18,22 @@ namespace ChristmasGear.Tests
             foreach (var j in Object.FindObjectsByType<Jugador>()) Object.Destroy(j.gameObject);
             foreach (var j in Object.FindObjectsByType<JefeGigante>()) Object.Destroy(j.gameObject);
             foreach (var p in Object.FindObjectsByType<ProyectilFabrica>()) Object.Destroy(p.gameObject);
+            foreach (var s in Object.FindObjectsByType<SensorNieveAcceso>()) Object.Destroy(s.gameObject);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Puzle_AvisaLaTeclaFAlMirarAlLector()
+        {
+            var jugador = FabricaPersonajes.CrearJugador(new Vector3(0f, 0f, 27f));
+            var lector = new GameObject("LectorPrueba");
+            lector.transform.position = new Vector3(0f, 1.5f, 34.5f);
+            lector.AddComponent<BoxCollider>();
+            lector.AddComponent<SensorNieveAcceso>();
+            jugador.Colocar(new Vector3(0f, 0f, 27f), 3);
+            yield return null;
+
+            Assert.That(jugador.AccionDisponible, Does.Contain("LANZAR"));
         }
 
         [UnityTest]

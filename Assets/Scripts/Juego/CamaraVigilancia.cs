@@ -12,6 +12,11 @@ namespace ChristmasGear.Juego
         public float YawInicial;
         public float Altura = 3.2f;
         public string Id = "CÁMARA";
+        /// Aro en el suelo que señala la posición de la cámara en la vista cenital.
+        public Renderer Marcador;
+        public Material MaterialMarcadorNormal;
+        public Material MaterialMarcadorAlarma;
+        public Material MaterialMarcadorApagado;
 
         public Vigilancia Cerebro { get; private set; }
         public bool Activa => Cerebro != null && Cerebro.Activa;
@@ -38,6 +43,9 @@ namespace ChristmasGear.Juego
             materialNormal = Paleta.Transparente(Paleta.Mat(ColorNormal));
             materialAlarma = Paleta.Transparente(Paleta.Mat(ColorAlarma));
             materialApagada = Paleta.Transparente(Paleta.Mat(ColorApagada));
+            if (MaterialMarcadorNormal == null) MaterialMarcadorNormal = Paleta.Mat(ColorNormal);
+            if (MaterialMarcadorAlarma == null) MaterialMarcadorAlarma = Paleta.Mat(ColorAlarma);
+            if (MaterialMarcadorApagado == null) MaterialMarcadorApagado = Paleta.Mat(ColorApagada);
 
             var go = new GameObject("ConoCamara");
             go.transform.SetParent(transform, false);
@@ -103,6 +111,9 @@ namespace ChristmasGear.Juego
             if (rendererCono != null)
                 rendererCono.sharedMaterial = !Cerebro.Activa ? materialApagada
                     : Cerebro.EnAlarma || detectado ? materialAlarma : materialNormal;
+            if (Marcador != null)
+                Marcador.sharedMaterial = !Cerebro.Activa ? MaterialMarcadorApagado
+                    : Cerebro.EnAlarma || detectado ? MaterialMarcadorAlarma : MaterialMarcadorNormal;
         }
 
         static bool LineaLibre(Vector3 desde, Vector3 hasta, Transform objetivo)

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChristmasGear.Juego
 {
     /// Radar de la esquina: una imagen pixelada, con el norte arriba, que cada cuadro muestra los obstáculos,
-    /// los escondites, la meta, a los guardias con su cono de visión y a Dorian.
+    /// los escondites, la meta, a los guardias y las cámaras con su cono de visión, y a Dorian.
     /// El mapa fijo se dibuja una vez desde los colisionadores de la escena. Interfaz lo pinta en pantalla.
     public class Radar : MonoBehaviour
     {
@@ -22,6 +22,9 @@ namespace ChristmasGear.Juego
         public static readonly Color32 ColorJugador = new Color32(255, 255, 255, 255);
         public static readonly Color32 ColorGuardia = new Color32(255, 55, 55, 255);
         public static readonly Color32 ColorGuardiaFuera = new Color32(140, 140, 150, 255);
+        public static readonly Color32 ColorCamara = new Color32(255, 200, 70, 255);
+        public static readonly Color32 ColorCamaraAlerta = new Color32(255, 70, 55, 255);
+        public static readonly Color32 ColorCamaraApagada = new Color32(120, 122, 130, 255);
         static readonly Color32 ConoNormal = new Color32(200, 40, 40, 255);
         static readonly Color32 ConoSospecha = new Color32(230, 190, 40, 255);
         static readonly Color32 ConoAlerta = new Color32(255, 30, 30, 255);
@@ -39,6 +42,7 @@ namespace ChristmasGear.Juego
         readonly Color32[] cuadro = new Color32[Tam * Tam];
         Vector2 ventanaOrigen;
         Vector2[] ruta = new Vector2[0];
+        CamaraVigilancia[] camaras = new CamaraVigilancia[0];
 
         void OnEnable() => Actual = this;
         void OnDisable() { if (Actual == this) Actual = null; }
@@ -52,6 +56,7 @@ namespace ChristmasGear.Juego
                 ruta = new Vector2[guia.Puntos.Length];
                 for (int i = 0; i < ruta.Length; i++) ruta[i] = new Vector2(guia.Puntos[i].x, guia.Puntos[i].z);
             }
+            camaras = FindObjectsByType<CamaraVigilancia>(FindObjectsSortMode.None);
             DibujarMapa();
             Actualizar();
         }
@@ -149,6 +154,7 @@ namespace ChristmasGear.Juego
                 }
 
             DibujarMeta();
+            foreach (var c in camaras) DibujarCamara(c);
             foreach (var g in Guardia.Todos) DibujarGuardia(g);
             Marca(new Vector2(pj.x, pj.z), 1, ColorJugador);
             Vector3 f = j.transform.forward;
@@ -170,6 +176,36 @@ namespace ChristmasGear.Juego
         }
 
         const float DuracionPulso = 2f;
+
+        /// Los puntos de vista de las cámaras se marcan con su cono y un punto, como los guardias,
+        /// pero en ámbar para distinguirlos y en gris cuando el panel ha cortado su señal.
+        void DibujarCamara(CamaraVigilancia c)
+        {
+            if (c == null || c.Cerebro == null) return;
+            var centro = new Vector2(c.transform.position.x, c.transform.position.z);
+            if (!c.Activa)
+            {
+                Marca(centro, 1, ColorCamaraApagada);
+                return;
+            }
+
+            Color32 cono = c.Detectando || (DirectorAlerta.Existe && DirectorAlerta.Instancia.Fase != FaseAlerta.Normal)
+                ? ColorCamaraAlerta : ColorCamara;
+            Vector2 frente = new Vector2(Mathf.Sin(c.Cerebro.Yaw * Mathf.Deg2Rad), Mathf.Cos(c.Cerebro.Yaw * Mathf.Deg2Rad));
+            float cos = Mathf.Cos(c.AnguloMedio * Mathf.Deg2Rad);
+            int radio = Mathf.CeilToInt(c.Alcance * PixelesPorMetro);
+            Vector2Int p = APixel(centro);
+            for (int z = Mathf.Max(0, p.y - radio); z <= Mathf.Min(Tam - 1, p.y + radio); z++)
+                for (int x = Mathf.Max(0, p.x - radio); x <= Mathf.Min(Tam - 1, p.x + radio); x++)
+                {
+                    Vector2 d = new Vector2(x - p.x, z - p.y) / PixelesPorMetro;
+                    float m = d.magnitude;
+                    if (m < 0.01f || m > c.Alcance || Vector2.Dot(d / m, frente) < cos) continue;
+                    int i = z * Tam + x;
+                    cuadro[i] = Color32.Lerp(cuadro[i], cono, 0.35f);
+                }
+            Marca(centro, 1, cono);
+        }
 
         void DibujarGuardia(Guardia g)
         {

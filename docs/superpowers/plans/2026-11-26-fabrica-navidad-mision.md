@@ -68,15 +68,16 @@ Cierre de fase: escena construida en `89d9513`, cinco sectores y NavMesh verific
 ### Resultados de la verificación final
 
 - Lógica pura (harness dotnet, `cg-fsm-tests`): `TOTAL=49 PASADOS=49 FALLIDOS=0` (misiones, vigilancia, armas, jefe y audio).
-- Presupuesto de la escena generada: 476 GameObjects / 1200, 336 renderers / 900, 15 luces / 16.
+- Presupuesto de la escena generada tras el rediseño: 489 GameObjects / 1200, 350 renderers / 900, 15 luces / 16.
 - EditMode completo en copia temporal: `RUN_FINISHED passed=172 failed=0 skipped=0`.
-- Escena reconstruida en copia temporal: `EXIT=0`, sin `error CS`. Verificación: 5 armas, 5 cámaras, 5 guardias, 5 zonas de cámara, 1 jefe con 7/7 pivotes enlazados (Unity renombra la raíz del FBX y `EnlazarPivotes` la usa como respaldo de `Raiz`), reja en z=180 con colisionador activo, panel en z=176 enlazado, NavMesh con recorrido de 8 esquinas. La escena y la NavMesh resultantes se copiaron al repo.
-- PlayMode en el mismo harness batchmode: línea base `d44f6ad` = 106 pasados / 5 fallos; árbol de trabajo = 110 pasados / 5 fallos. Los 5 fallos son idénticos y preexistentes (`Arrastrar_Cuerpo_SigueADorianA0_9`, `CincoGolpes_Encierran`, `GolpeEnElHueco_Entra`, `CuerpoSeDoblaConLaRodilla`, `Preso_TieneCuerpoContinuo_YPoseAbatido`). Los cuatro tests nuevos de `FabricaPlayTests` pasan, incluida la regresión del pivote `Raiz`. El fallo de arrastre se debe al `Time.deltaTime` minúsculo del batchmode: `Mover` no se modificó y falla igual en la línea base.
+- Escena reconstruida en copia temporal: `EXIT=0`, sin `error CS`. Verificación tras el rediseño: 5 armas, 5 cámaras con aro en el suelo y cono en el radar, 5 guardias, 5 zonas de cámara, 24 muros de pasillo, 2 montones de nieve (el principal en `(0, 27)`, frente al lector de `(0, 34.5)`), lector de 2,4 x 2,6 m, ruta guía de 11 puntos por el centro, 1 jefe con 7/7 pivotes enlazados (Unity renombra la raíz del FBX y `EnlazarPivotes` la usa como respaldo de `Raiz`), reja en z=180 creada después de hornear la NavMesh y panel en z=176 enlazado. Los nueve destinos comprobados (muelle, línea, dos bahías del almacén, panel de cámaras, arena, panel de emergencia y salida) devuelven `PathComplete`. La escena y la NavMesh resultantes se copiaron al repo.
+- PlayMode en el mismo harness batchmode: línea base `d44f6ad` = 106 pasados / 5 fallos; árbol de trabajo = 111 pasados / 5 fallos. Los 5 fallos son idénticos y preexistentes (`Arrastrar_Cuerpo_SigueADorianA0_9`, `CincoGolpes_Encierran`, `GolpeEnElHueco_Entra`, `CuerpoSeDoblaConLaRodilla`, `Preso_TieneCuerpoContinuo_YPoseAbatido`). Los cinco tests nuevos de `FabricaPlayTests` pasan, incluida la regresión del pivote `Raiz` y `Puzle_AvisaLaTeclaFAlMirarAlLector`. El fallo de arrastre se debe al `Time.deltaTime` minúsculo del batchmode: `Mover` no se modificó y falla igual en la línea base.
 - El editor de Unity original sigue abierto; las verificaciones se hicieron siempre en copias temporales bajo `C:\Users\theis\AppData\Local\Temp\opencode\`, sin dos instancias sobre el mismo proyecto.
 
 ## Decisiones de alcance ya tomadas
 
 - Cámaras fijas tipo MGS1 solo en la fábrica; el bosque conserva la suya.
+- A petición de Axel, recorrido de pasillo central de 8 m con bahías laterales y salas más pequeñas; cada cámara de seguridad tiene un punto de vista en el suelo y su cono en el radar; el puzle de la nieve se guía con flechas, señal `F` en el suelo y aviso en HUD.
 - Proyectiles exclusivamente de juguete no letal; sin armas reales.
 - El jefe no reutiliza el modelo ni el animador del guardia actual.
 - El trabajo local previo quedó en `e7ffcab`, `d867e41` y `f19c643`.
