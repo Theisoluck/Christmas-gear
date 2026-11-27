@@ -9,7 +9,7 @@ namespace ChristmasGear.Tests
     /// Radar de la esquina: obstáculos, guardias con su cono, Dorian y la meta.
     public class RadarPlayTests
     {
-        GameObject suelo, muro, rutaGo, radarGo;
+        GameObject suelo, muro, pared, rutaGo, radarGo;
         Jugador j;
         Radar radar;
 
@@ -22,6 +22,10 @@ namespace ChristmasGear.Tests
             muro = GameObject.CreatePrimitive(PrimitiveType.Cube);
             muro.transform.position = new Vector3(4f, 1f, 6f);
             muro.transform.localScale = new Vector3(4f, 2f, 1f);
+            pared = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pared.name = "MuroRadar";
+            pared.transform.position = new Vector3(2f, 1f, 8f);
+            pared.transform.localScale = new Vector3(2f, 2f, 1f);
             Physics.SyncTransforms();
 
             j = FabricaPersonajes.CrearJugador(Vector3.zero);
@@ -41,6 +45,7 @@ namespace ChristmasGear.Tests
             Object.Destroy(j.gameObject);
             Object.Destroy(suelo);
             Object.Destroy(muro);
+            Object.Destroy(pared);
             Object.Destroy(rutaGo);
             Object.Destroy(radarGo);
             yield return null;
@@ -52,6 +57,16 @@ namespace ChristmasGear.Tests
             Assert.IsNotNull(radar.Textura);
             Assert.AreEqual(Radar.ColorObstaculo, radar.PixelEn(new Vector3(4f, 0f, 6f)), "El muro aparece");
             Assert.AreEqual(Radar.ColorFondo, radar.PixelEn(new Vector3(8f, 0f, -4f)), "El suelo libre es fondo");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MurosYObstaculos_SeDistinguenConBorde()
+        {
+            Assert.AreEqual(Radar.ColorMuro, radar.PixelEn(new Vector3(2f, 0f, 8f)), "El muro tiene color propio");
+            Assert.AreEqual(Radar.BordeMuro, radar.PixelEn(new Vector3(2f, 0f, 7.51f)), "El muro queda perfilado");
+            Assert.AreEqual(Radar.ColorObstaculo, radar.PixelEn(new Vector3(4f, 0f, 6f)), "El obstáculo conserva su color");
+            Assert.AreEqual(Radar.BordeObstaculo, radar.PixelEn(new Vector3(4f, 0f, 5.51f)), "El obstáculo también queda perfilado");
             yield return null;
         }
 

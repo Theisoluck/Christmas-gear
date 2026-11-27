@@ -14,6 +14,8 @@ namespace ChristmasGear.Juego
         public Vector3 Desplazamiento = new Vector3(0f, 9f, -6f);
         public float CampoVision = 50f;
         public int Prioridad;
+        /// Capa de render de esta estancia. La cámara solo dibuja esa capa mientras Dorian está dentro.
+        public int Capa;
 
         public bool Contiene(Vector3 p) => GetComponent<BoxCollider>().bounds.Contains(p + Vector3.up * 0.5f);
     }

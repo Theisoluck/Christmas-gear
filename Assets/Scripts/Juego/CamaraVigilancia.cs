@@ -12,7 +12,11 @@ namespace ChristmasGear.Juego
         public float YawInicial;
         public float Altura = 3.2f;
         public string Id = "CÁMARA";
-        /// Aro en el suelo que señala la posición de la cámara en la vista cenital.
+        /// Distancia horizontal a la que Dorian pasa desapercibido junto al punto ciego de la cámara.
+        public float RadioPuntoCiego = Vigilancia.RadioPuntoCiego;
+        /// Pieza visible que gira con el cono para que se vea hacia dónde mira.
+        public Transform Modelo;
+        /// Aro en el suelo que señala la posición de la cámara.
         public Renderer Marcador;
         public Material MaterialMarcadorNormal;
         public Material MaterialMarcadorAlarma;
@@ -93,7 +97,9 @@ namespace ChristmasGear.Juego
             {
                 float factor = Camuflaje.Alcance(Alcance, j.Postura, j.EscondidoEfectivo, j.CajaEfectiva, j.Moviendose)
                     / Mathf.Max(Alcance, 0.01f);
-                bool libre = !Escondite.BloqueaLinea(origen, j.Centro) && LineaLibre(origen, j.Centro, j.transform);
+                bool puntoCiego = Vigilancia.EnPuntoCiego(origen, j.Centro, RadioPuntoCiego);
+                bool libre = !puntoCiego && !Escondite.BloqueaLinea(origen, j.Centro)
+                    && LineaLibre(origen, j.Centro, j.transform);
                 detectado = Cerebro.Actualizar(Time.deltaTime, origen, j.Centro, libre, factor);
                 if (detectado)
                 {
@@ -108,6 +114,7 @@ namespace ChristmasGear.Juego
             }
 
             if (cono != null) cono.localRotation = Quaternion.Euler(0f, Cerebro.Yaw, 0f);
+            if (Modelo != null) Modelo.localRotation = Quaternion.Euler(0f, Cerebro.Yaw, 0f);
             if (rendererCono != null)
                 rendererCono.sharedMaterial = !Cerebro.Activa ? materialApagada
                     : Cerebro.EnAlarma || detectado ? materialAlarma : materialNormal;

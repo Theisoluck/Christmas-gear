@@ -9,6 +9,14 @@ namespace ChristmasGear.Tests
         static readonly Vector3 Origen = new Vector3(0f, 1.5f, 0f);
 
         [Test]
+        public void PuntoCiego_SoloCubreLaZonaPegadaALaCamara()
+        {
+            Assert.IsTrue(Vigilancia.EnPuntoCiego(Origen, new Vector3(0f, 0f, 1f)));
+            Assert.IsFalse(Vigilancia.EnPuntoCiego(Origen, new Vector3(0f, 0f, 2f)));
+            Assert.IsFalse(Vigilancia.EnPuntoCiego(Origen, new Vector3(1.6f, 0f, 0.4f)));
+        }
+
+        [Test]
         public void EmpiezaActivaApuntandoAlFrente()
         {
             var v = new Vigilancia(8f, 45f, 0f);

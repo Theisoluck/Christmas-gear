@@ -31,12 +31,25 @@ namespace ChristmasGear.Tests
         }
 
         [Test]
+        public void Ruleta_SeAbreConTabYSinChoques()
+        {
+            Controles.Asegurar();
+            Assert.IsNotNull(Controles.Ruleta);
+            Assert.IsTrue(Controles.Ruleta.enabled);
+            Assert.AreEqual("<Keyboard>/tab", Controles.Ruleta.bindings[0].path);
+            var otras = new[] { Controles.Mover, Controles.Correr, Controles.Agacharse, Controles.Arrastrarse, Controles.Cobertura,
+                Controles.Accion, Controles.Lanzar, Controles.Caja, Controles.Avanzar, Controles.Pausa, Controles.Confirmar,
+                Controles.Reiniciar, Controles.Titulo, Controles.Golpe, Controles.Disparar, Controles.Interrogar };
+            Assert.IsFalse(otras.SelectMany(a => a.bindings).Any(b => b.path == Controles.Ruleta.bindings[0].path));
+        }
+
+        [Test]
         public void Teclas_SinChoques()
         {
             Controles.Asegurar();
             var combate = new[] { Controles.Golpe, Controles.Disparar, Controles.Interrogar };
             var otras = new[] { Controles.Mover, Controles.Correr, Controles.Agacharse, Controles.Arrastrarse, Controles.Cobertura,
-                Controles.Accion, Controles.Lanzar, Controles.Caja, Controles.Avanzar, Controles.Pausa, Controles.Confirmar,
+                Controles.Ruleta, Controles.Accion, Controles.Lanzar, Controles.Caja, Controles.Avanzar, Controles.Pausa, Controles.Confirmar,
                 Controles.Reiniciar, Controles.Titulo };
             var usadas = otras.SelectMany(a => a.bindings).Where(b => !b.isComposite).Select(b => b.path).ToList();
             foreach (var a in combate)

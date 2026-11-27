@@ -184,7 +184,8 @@ namespace ChristmasGear.Tests
             Assert.AreEqual(rel.z, rel2.z, 1.5f, "La cámara siguió a Dorian");
         }
 
-        static ZonaCamara ZonaDePrueba(string nombre, float z, Vector3 posicion, Vector3 rotacion, float fov)
+        static ZonaCamara ZonaDePrueba(string nombre, float z, Vector3 posicion, Vector3 rotacion, float fov,
+            int capa, ModoCamara modo = ModoCamara.Fija, Vector3 desplazamiento = default)
         {
             var go = new GameObject(nombre);
             go.transform.position = new Vector3(0f, 2f, z);
@@ -192,10 +193,12 @@ namespace ChristmasGear.Tests
             caja.isTrigger = true;
             caja.size = new Vector3(20f, 6f, 10f);
             var zona = go.AddComponent<ZonaCamara>();
-            zona.Modo = ModoCamara.Fija;
+            zona.Modo = modo;
             zona.Posicion = posicion;
             zona.Rotacion = rotacion;
+            zona.Desplazamiento = desplazamiento;
             zona.CampoVision = fov;
+            zona.Capa = capa;
             return zona;
         }
 
@@ -205,9 +208,9 @@ namespace ChristmasGear.Tests
             var j = FabricaPersonajes.CrearJugador(Vector3.zero);
             j.LeerTeclado = false;
             var primero = ZonaDePrueba("PasilloUno", 0f,
-                new Vector3(4.5f, 5.2f, -5.5f), new Vector3(25f, 330f, 0f), 45f);
+                new Vector3(4.5f, 5.2f, -5.5f), new Vector3(25f, 330f, 0f), 45f, 8);
             var segundo = ZonaDePrueba("PasilloDos", 15f,
-                new Vector3(-4.5f, 5.2f, 8f), new Vector3(25f, 30f, 0f), 45f);
+                new Vector3(-4.5f, 5.2f, 8f), new Vector3(25f, 30f, 0f), 45f, 9);
             Assert.IsNotNull(primero);
             Assert.IsNotNull(segundo);
             var cam = new GameObject("Camara").AddComponent<Camera>();
@@ -218,15 +221,41 @@ namespace ChristmasGear.Tests
 
             Assert.AreEqual(4.5f, cam.transform.position.x, 0.05f, "Empieza en el primer encuadre");
             Assert.Less(cam.transform.position.y, 6f, "Cámara baja y cercana");
+            Assert.AreEqual((1 << 8) | 1 | (1 << 31), cam.cullingMask, "Solo se dibuja la capa del primer pasillo");
 
             j.Colocar(new Vector3(0f, 0f, 15f), 0);
             yield return null;
             Assert.AreEqual(-4.5f, cam.transform.position.x, 0.05f, "Corte seco en un cuadro");
             Assert.AreEqual(5.2f, cam.transform.position.y, 0.05f, "No hay fundido");
+            Assert.AreEqual((1 << 9) | 1 | (1 << 31), cam.cullingMask, "La capa visible cambia con el pasillo");
 
             j.Colocar(Vector3.zero, 0);
             yield return null;
             Assert.AreEqual(4.5f, cam.transform.position.x, 0.05f, "Vuelve al primer encuadre de inmediato");
+            Assert.AreEqual((1 << 8) | 1 | (1 << 31), cam.cullingMask, "Vuelve su capa");
+        }
+
+        [UnityTest]
+        public IEnumerator Camara_SigueEnTerceraPersonaDentroDeUnCuarto()
+        {
+            var j = FabricaPersonajes.CrearJugador(Vector3.zero);
+            j.LeerTeclado = false;
+            ZonaDePrueba("CuartoTerceraPersona", 0f, Vector3.zero, new Vector3(24f, 0f, 0f), 55f, 10,
+                ModoCamara.Sigue, new Vector3(0f, 2.6f, -3.4f));
+            var cam = new GameObject("CamaraCuarto").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.gameObject.AddComponent<DirectorCamara>();
+            yield return new WaitForSecondsRealtime(0.8f);
+
+            Vector3 rel = cam.transform.position - j.transform.position;
+            Assert.AreEqual(2.6f, rel.y, 0.15f, "Cámara a la altura de tercera persona");
+            Assert.AreEqual(-3.4f, rel.z, 0.15f, "Cámara detrás de Dorian");
+
+            j.Colocar(new Vector3(0f, 0f, 3f), 0);
+            yield return new WaitForSecondsRealtime(0.8f);
+            Vector3 rel2 = cam.transform.position - j.transform.position;
+            Assert.AreEqual(rel.z, rel2.z, 0.15f, "La cámara acompaña a Dorian dentro del cuarto");
+            Assert.AreEqual((1 << 10) | 1 | (1 << 31), cam.cullingMask, "Solo se ve la capa del cuarto");
         }
 
         static bool Transparente(Renderer r) => r.sharedMaterial.renderQueue >= 3000 && r.sharedMaterial.color.a < 0.9f;

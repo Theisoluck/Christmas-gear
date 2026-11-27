@@ -75,10 +75,10 @@ namespace ChristmasGear.Juego
                 if (actual != null) Aplicar(ObjetivoZona(actual, j));
             }
 
-            if (actual == null)
+            if (actual == null || actual.Modo == ModoCamara.Sigue)
             {
-                // Sin zonas (el bosque): único caso con seguimiento continuo.
-                Cuadro objetivo = ObjetivoSeguir(j);
+                // Tercera persona en el bosque y en las habitaciones; los pasillos quedan fijos.
+                Cuadro objetivo = actual == null ? ObjetivoSeguir(j) : ObjetivoZona(actual, j);
                 float alfa = primerCuadro ? 1f : 1f - Mathf.Exp(-Suavizado * Time.unscaledDeltaTime);
                 posicionCuadro = Vector3.Lerp(posicionCuadro, objetivo.Posicion, alfa);
                 rotacionCuadro = Quaternion.Slerp(rotacionCuadro, objetivo.Rotacion, alfa);
@@ -87,6 +87,8 @@ namespace ChristmasGear.Juego
             }
             else if (primerCuadro) Aplicar(ObjetivoZona(actual, j));
 
+            // Cada estancia se dibuja en su propia capa: nunca se ven los otros pasillos o bahías.
+            cam.cullingMask = actual == null ? ~0 : Mascara(actual.Capa);
             primerCuadro = false;
             Transparentar(j);
         }
@@ -140,6 +142,9 @@ namespace ChristmasGear.Juego
             transform.SetPositionAndRotation(posicionCuadro, rotacionCuadro);
             cam.fieldOfView = fovCuadro;
         }
+
+        /// Capa de la estancia, más la capa por defecto (proyectiles y nieve) y la del jugador.
+        static int Mascara(int capa) => capa <= 0 ? ~0 : (1 << capa) | 1 | (1 << 31);
 
         // ---------- transparencias ----------
 

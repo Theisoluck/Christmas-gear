@@ -12,6 +12,8 @@ namespace ChristmasGear.Juego
         public static InputAction Agacharse { get; private set; }
         public static InputAction Arrastrarse { get; private set; }
         public static InputAction Cobertura { get; private set; }
+        /// Mantener Tab abre la ruleta del arsenal en el HUD; no cambia qué tecla usa cada objeto.
+        public static InputAction Ruleta { get; private set; }
         public static InputAction Accion { get; private set; }
         public static InputAction Lanzar { get; private set; }
         public static InputAction Caja { get; private set; }
@@ -34,7 +36,7 @@ namespace ChristmasGear.Juego
         {
             get
             {
-                var todas = new List<InputAction> { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Caja, Avanzar, Pausa, Confirmar, Reiniciar, Titulo, Golpe, Disparar, Interrogar };
+                var todas = new List<InputAction> { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Ruleta, Accion, Lanzar, Caja, Avanzar, Pausa, Confirmar, Reiniciar, Titulo, Golpe, Disparar, Interrogar };
                 if (Armas != null) todas.AddRange(Armas);
                 return todas.ToArray();
             }
@@ -75,6 +77,7 @@ namespace ChristmasGear.Juego
             Agacharse = Boton("Agacharse", "<Keyboard>/c");
             Arrastrarse = Boton("Arrastrarse", "<Keyboard>/z");
             Cobertura = Boton("Cobertura", "<Keyboard>/q");
+            Ruleta = Boton("Ruleta", "<Keyboard>/tab");
             Accion = Boton("Accion", "<Keyboard>/e");
             Lanzar = Boton("Lanzar", "<Keyboard>/f");
             Caja = Boton("Caja", "<Keyboard>/g");

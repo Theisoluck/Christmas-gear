@@ -9,6 +9,7 @@ namespace ChristmasGear.Nucleo
         public const float VelocidadGiro = 55f;
         public const float VelocidadAlarma = 95f;
         public const float TiempoConfirmacion = 0.4f;
+        public const float RadioPuntoCiego = 1.2f;
         const float FactorAlarma = 1.25f;
 
         readonly float alcance;
@@ -33,6 +34,14 @@ namespace ChristmasGear.Nucleo
         /// factorAlcance: 1 de pie, menor agachado o arrastrando, 0 si está escondido o dentro de una caja.
         public float Alcanza(float factorAlcance)
             => alcance * (EnAlarma ? FactorAlarma : 1f) * Mathf.Clamp01(factorAlcance);
+
+        /// Bajo la cámara hay un punto ciego: al pasar pegado a ella no se es detectado.
+        public static bool EnPuntoCiego(Vector3 origen, Vector3 objetivo, float radio = RadioPuntoCiego)
+        {
+            float dx = origen.x - objetivo.x;
+            float dz = origen.z - objetivo.z;
+            return dx * dx + dz * dz <= radio * radio;
+        }
 
         /// Devuelve true solo en el cuadro en que la confirmación alcanza el umbral.
         public bool Actualizar(float dt, Vector3 origen, Vector3 objetivo, bool lineaLibre, float factorAlcance = 1f)

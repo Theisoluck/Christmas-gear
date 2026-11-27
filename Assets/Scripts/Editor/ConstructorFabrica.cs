@@ -66,6 +66,7 @@ namespace ChristmasGear.EditorTools
             Logica();
             CrearJefe();
             Camaras();
+            AsignarCapas();
 
             EditorSceneManager.SaveScene(escena, RutaEscena);
             EditorBuildSettings.scenes = new[]
@@ -187,14 +188,64 @@ namespace ChristmasGear.EditorTools
             return go;
         }
 
+        /// Una capa de render por estancia física. El suelo continuo se deja en la capa 0.
+        static int CapaDe(Vector3 p)
+        {
+            // La arena es una sala de 16 m: todo lo que hay en ella comparte capa, aunque esté lejos del eje.
+            if (p.z >= 130f && p.z < 180f) return p.z < 155f ? 11 : 12;
+            if (p.x < -3.5f)
+            {
+                if (p.z < 38f) return 13;
+                if (p.z < 90f) return 14;
+                if (p.z < 130f) return 15;
+                return 16;
+            }
+            if (p.x > 3.5f)
+            {
+                if (p.z < 38f) return 17;
+                if (p.z < 90f) return 18;
+                if (p.z < 130f) return 19;
+                return 20;
+            }
+            if (p.z < 38f) return 8;
+            if (p.z < 90f) return 9;
+            if (p.z < 130f) return 10;
+            if (p.z < 180f) return 11;
+            return 12;
+        }
+
+        static void AsignarCapas()
+        {
+            foreach (var r in nivel.GetComponentsInChildren<Renderer>(true))
+            {
+                var go = r.gameObject;
+                if (go.name == "SueloFabrica") continue;
+                go.layer = go.GetComponentInParent<Jugador>() != null ? 31 : CapaDe(go.transform.position);
+            }
+            foreach (var z in nivel.GetComponentsInChildren<ZonaCamara>(true))
+                z.Capa = CapaDe(z.transform.position);
+
+            // Dorian y los guardias se crean fuera de Nivel, así que se asignan aparte.
+            foreach (var j in Object.FindObjectsByType<Jugador>(FindObjectsSortMode.None))
+                foreach (var r in j.GetComponentsInChildren<Renderer>(true))
+                    r.gameObject.layer = 31;
+            foreach (var g in Object.FindObjectsByType<Guardia>(FindObjectsSortMode.None))
+                foreach (var r in g.GetComponentsInChildren<Renderer>(true))
+                    r.gameObject.layer = CapaDe(g.transform.position);
+        }
+
         static CamaraVigilancia CrearCamara(string id, float x, float z, float yaw, float alcance = 9f)
         {
             var go = new GameObject("CamaraVigilancia_" + id);
             go.transform.SetParent(nivel, false);
             go.transform.position = new Vector3(x, 0f, z);
-            FabricaPersonajes.Pieza(PrimitiveType.Cube, go.transform, new Vector3(0f, 3.2f, 0f),
-                new Vector3(0.5f, 0.4f, 0.8f), Negro);
-            // Punto de vista en el suelo: se ve desde los encuadres cenitales y cambia de color con la cámara.
+            // Cuerpo amarillo y lente roja, visibles y giratorios junto al cono en el suelo.
+            var modelo = new GameObject("ModeloCamara").transform;
+            modelo.SetParent(go.transform, false);
+            modelo.localPosition = new Vector3(0f, 3.2f, 0f);
+            FabricaPersonajes.Pieza(PrimitiveType.Cube, modelo, Vector3.zero, new Vector3(0.8f, 0.55f, 1.1f), Amarillo);
+            FabricaPersonajes.Pieza(PrimitiveType.Cube, modelo, new Vector3(0f, 0f, 0.6f), new Vector3(0.35f, 0.3f, 0.15f), Rojo);
+            // Aro en el suelo: cambia de color con el estado de la cámara.
             var aro = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             aro.name = "PuntoVista_" + id;
             aro.transform.SetParent(go.transform, false);
@@ -206,6 +257,7 @@ namespace ChristmasGear.EditorTools
             camara.Id = id;
             camara.YawInicial = yaw;
             camara.Alcance = alcance;
+            camara.Modelo = modelo;
             camara.Marcador = aro.GetComponent<Renderer>();
             camara.MaterialMarcadorNormal = Paleta.Mat(Amarillo);
             camara.MaterialMarcadorAlarma = Paleta.Mat(Rojo);
@@ -354,6 +406,17 @@ namespace ChristmasGear.EditorTools
             z.Rotacion = Quaternion.LookRotation(objetivo - posicion).eulerAngles;
             z.CampoVision = fov;
             z.Prioridad = prioridad;
+        }
+
+        /// Habitaciones y zonas amplias: cámara en tercera persona que sigue a Dorian dentro de la estancia.
+        static void ZonaSigue(string nombre, Vector3 centro, Vector3 tam, float altura, float distancia, float fov)
+        {
+            var z = Volumen(nombre, centro, tam).AddComponent<ZonaCamara>();
+            z.Modo = ModoCamara.Sigue;
+            z.Desplazamiento = new Vector3(0f, altura, -distancia);
+            z.Rotacion = new Vector3(24f, 0f, 0f);
+            z.CampoVision = fov;
+            z.Prioridad = 1;
         }
 
         // ---------- escenario ----------
@@ -665,11 +728,12 @@ namespace ChristmasGear.EditorTools
                     new Vector3(lado * 4.5f, 5.2f, zc - 6f), new Vector3(0f, 1f, zc + 2f), fov);
             }
 
-            void Bahia(string nombre, float z0, float z1, int lado, float fov = 48f)
+            // Los cuartos laterales se juegan en tercera persona: la cámara va detrás de Dorian.
+            void Bahia(string nombre, float z0, float z1, int lado, float fov = 55f)
             {
                 float zc = (z0 + z1) * 0.5f;
-                ZonaFija(nombre, new Vector3(lado * 8.5f, 2f, zc), new Vector3(11f, 6f, z1 - z0),
-                    new Vector3(lado * 12f, 5.2f, zc - 6f), new Vector3(lado * 8f, 1f, zc + 1f), fov, 1);
+                ZonaSigue(nombre, new Vector3(lado * 8.5f, 2f, zc), new Vector3(11f, 6f, z1 - z0),
+                    2.6f, 3.4f, fov);
             }
 
             Pasillo("CamaraMuelle", -7f, 8f, 1);
@@ -683,11 +747,11 @@ namespace ChristmasGear.EditorTools
             Pasillo("CamaraAlmacenSur", 92f, 106f, 1);
             Pasillo("CamaraAlmacenNorte", 106f, 120f, -1);
             Pasillo("CamaraAlmacenFin", 120f, 132f, 1);
-            // La arena mide 16 m: encuadres algo más abiertos para que el gigante quepa entero.
-            Pasillo("CamaraArenaAcceso", 132f, 146f, -1, 48f, 16f);
-            Pasillo("CamaraArenaCentro", 146f, 160f, 1, 48f, 16f);
-            Pasillo("CamaraArenaJefe", 160f, 174f, -1, 52f, 16f);
-            Pasillo("CamaraArenaSalida", 174f, 182f, 1, 48f, 16f);
+            // La arena es un cuarto: tercera persona con la cámara más alta para ver al gigante.
+            ZonaSigue("CamaraArenaAcceso", new Vector3(0f, 2f, 139f), new Vector3(16f, 6f, 14f), 3.2f, 4.5f, 55f);
+            ZonaSigue("CamaraArenaCentro", new Vector3(0f, 2f, 153f), new Vector3(16f, 6f, 14f), 3.2f, 4.5f, 58f);
+            ZonaSigue("CamaraArenaJefe", new Vector3(0f, 2f, 167f), new Vector3(16f, 6f, 14f), 3.6f, 5.2f, 60f);
+            ZonaSigue("CamaraArenaSalida", new Vector3(0f, 2f, 178f), new Vector3(16f, 6f, 8f), 3.2f, 4.5f, 55f);
             Pasillo("CamaraSalida", 182f, 198f, -1);
             Pasillo("CamaraSalidaFin", 198f, 216f, 1);
             Pasillo("CamaraMeta", 216f, 229f, -1);

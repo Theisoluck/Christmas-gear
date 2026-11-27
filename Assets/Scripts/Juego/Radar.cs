@@ -16,6 +16,7 @@ namespace ChristmasGear.Juego
 
         public static readonly Color32 ColorFondo = new Color32(10, 36, 24, 215);
         public static readonly Color32 ColorObstaculo = new Color32(90, 200, 130, 255);
+        public static readonly Color32 ColorMuro = new Color32(165, 225, 255, 255);
         public static readonly Color32 ColorPasoBajo = new Color32(45, 115, 75, 255);
         public static readonly Color32 ColorEscondite = new Color32(25, 85, 40, 255);
         public static readonly Color32 ColorMeta = new Color32(255, 255, 170, 255);
@@ -25,6 +26,8 @@ namespace ChristmasGear.Juego
         public static readonly Color32 ColorCamara = new Color32(255, 200, 70, 255);
         public static readonly Color32 ColorCamaraAlerta = new Color32(255, 70, 55, 255);
         public static readonly Color32 ColorCamaraApagada = new Color32(120, 122, 130, 255);
+        public static readonly Color32 BordeMuro = new Color32(240, 255, 255, 255);
+        public static readonly Color32 BordeObstaculo = new Color32(150, 255, 185, 255);
         static readonly Color32 ConoNormal = new Color32(200, 40, 40, 255);
         static readonly Color32 ConoSospecha = new Color32(230, 190, 40, 255);
         static readonly Color32 ConoAlerta = new Color32(255, 30, 30, 255);
@@ -65,7 +68,7 @@ namespace ChristmasGear.Juego
 
         // ---------- mapa fijo ----------
 
-        enum Tipo { Ninguno, Escondite, PasoBajo, Obstaculo }
+        enum Tipo { Ninguno, Escondite, PasoBajo, Obstaculo, Muro }
 
         static Tipo Clasificar(Collider c)
         {
@@ -74,6 +77,9 @@ namespace ChristmasGear.Juego
             if (c.isTrigger) return c.GetComponentInParent<Escondite>() != null ? Tipo.Escondite : Tipo.Ninguno;
             var b = c.bounds;
             if (b.max.y < 0.35f) return Tipo.Ninguno; // suelo, hielo y manchas planas
+            string nombre = c.name;
+            if (nombre.Contains("Muro") || nombre.Contains("Dintel") || nombre.Contains("Compuerta")
+                || nombre.Contains("Pared")) return Tipo.Muro;
             return b.min.y > 0.3f ? Tipo.PasoBajo : Tipo.Obstaculo;
         }
 
@@ -104,17 +110,44 @@ namespace ChristmasGear.Juego
             for (int i = 0; i < mapa.Length; i++) mapa[i] = ColorFondo;
 
             // Por capas: lo que bloquea queda encima de lo que se cruza agachado o arrastrándose.
-            foreach (var capa in new[] { Tipo.Escondite, Tipo.PasoBajo, Tipo.Obstaculo })
+            foreach (var capa in new[] { Tipo.Escondite, Tipo.PasoBajo, Tipo.Obstaculo, Tipo.Muro })
                 foreach (var (c, t) in colisionadores)
                     if (t == capa) Rasterizar(c, ColorDe(t));
+            Contornos();
         }
 
         static Color32 ColorDe(Tipo t) => t switch
         {
             Tipo.Escondite => ColorEscondite,
             Tipo.PasoBajo => ColorPasoBajo,
+            Tipo.Muro => ColorMuro,
             _ => ColorObstaculo
         };
+
+        /// Un borde claro separa muros, obstáculos y huecos para que el plano se lea de un vistazo.
+        void Contornos()
+        {
+            var original = (Color32[])mapa.Clone();
+            for (int z = 0; z < mapaAlto; z++)
+                for (int x = 0; x < mapaAncho; x++)
+                {
+                    int i = z * mapaAncho + x;
+                    Color32 c = original[i];
+                    if (Igual(c, ColorFondo)) continue;
+                    bool borde = x == 0 || z == 0 || x == mapaAncho - 1 || z == mapaAlto - 1;
+                    if (!borde && (VecinoDistinto(original, x - 1, z, c) || VecinoDistinto(original, x + 1, z, c)
+                        || VecinoDistinto(original, x, z - 1, c) || VecinoDistinto(original, x, z + 1, c))) borde = true;
+                    if (!borde) continue;
+                    if (Igual(c, ColorMuro)) mapa[i] = BordeMuro;
+                    else if (Igual(c, ColorObstaculo)) mapa[i] = BordeObstaculo;
+                }
+        }
+
+        static bool Igual(Color32 a, Color32 b)
+            => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+
+        bool VecinoDistinto(Color32[] original, int x, int z, Color32 c)
+            => !Igual(original[z * mapaAncho + x], c);
 
         void Rasterizar(Collider c, Color32 color)
         {

@@ -21,6 +21,9 @@ namespace ChristmasGear.Juego
         GUIStyle titulo, encabezado, texto, centro, pequeno, icono;
         GUIStyle mono, monoCentro, monoGrande, monoPequeno;
         Texture2D blanco;
+        bool ruletaAbierta;
+
+        void Update() => ruletaAbierta = GestorJuego.PermiteControl && Controles.Mantenido(Controles.Ruleta);
 
         void Asegurar()
         {
@@ -87,8 +90,8 @@ namespace ChristmasGear.Juego
                 Etiqueta(new Rect(0, 230, anchoVirtual, 20), "ENTER: JUGAR      ESC: SALIR", centro, Color.white);
                 Etiqueta(new Rect(0, 282, anchoVirtual, 60),
                     "WASD mover   Shift correr   C agacharse   Z arrastrarse   Q cobertura o soltar\n" +
-                    "E acción y sujetar (mantener: estrangular)   X golpe   H interrogar   V taser\n" +
-                    "F lanzar nieve   G caja   Esc pausa", centro, new Color(0.7f, 0.7f, 0.7f));
+                    "E acción y sujetar (mantener: estrangular)   X golpe   H interrogar   Tab ruleta\n" +
+                    "1-5 elegir arma   V usar arma o taser   F lanzar nieve   G caja   Esc pausa", centro, new Color(0.7f, 0.7f, 0.7f));
                 return;
             }
 
@@ -130,6 +133,107 @@ namespace ChristmasGear.Juego
             }
         }
 
+        /// Silueta de Dorian según su postura: ningún texto para decir si está agachado o arrastrándose.
+        void DibujarFigura(Jugador j, float x, float y)
+        {
+            if (j.EnCobertura) Caja(new Rect(x - 2f, y - 1f, 30f, 28f), new Color(0.1f, 0.35f, 0.2f, 0.9f));
+            Color c = j.EscondidoEfectivo || j.CajaEfectiva ? new Color(0.35f, 0.9f, 0.6f) : new Color(0.9f, 0.95f, 1f);
+            if (j.Postura == Postura.Arrastrado)
+            {
+                Caja(new Rect(x + 1f, y + 12f, 7f, 7f), c);
+                Caja(new Rect(x + 8f, y + 14f, 13f, 5f), c);
+                Caja(new Rect(x + 20f, y + 11f, 6f, 3f), c);
+                Caja(new Rect(x + 6f, y + 19f, 6f, 2f), c);
+            }
+            else if (j.Postura == Postura.Agachado)
+            {
+                Caja(new Rect(x + 8f, y + 7f, 7f, 7f), c);
+                Caja(new Rect(x + 9f, y + 14f, 7f, 6f), c);
+                Caja(new Rect(x + 5f, y + 15f, 3f, 6f), c);
+                Caja(new Rect(x + 17f, y + 15f, 3f, 6f), c);
+                Caja(new Rect(x + 8f, y + 20f, 4f, 5f), c);
+                Caja(new Rect(x + 14f, y + 20f, 4f, 5f), c);
+            }
+            else
+            {
+                Caja(new Rect(x + 8f, y + 1f, 8f, 8f), c);
+                Caja(new Rect(x + 9f, y + 9f, 7f, 10f), c);
+                Caja(new Rect(x + 5f, y + 10f, 3f, 8f), c);
+                Caja(new Rect(x + 17f, y + 10f, 3f, 8f), c);
+                Caja(new Rect(x + 8f, y + 19f, 4f, 7f), c);
+                Caja(new Rect(x + 14f, y + 19f, 4f, 7f), c);
+            }
+            if (j.ConCaja)
+            {
+                Color b = new Color(1f, 0.55f, 0.45f);
+                Caja(new Rect(x + 3f, y + 3f, 20f, 2f), b);
+                Caja(new Rect(x + 3f, y + 24f, 20f, 2f), b);
+                Caja(new Rect(x + 3f, y + 3f, 2f, 23f), b);
+                Caja(new Rect(x + 21f, y + 3f, 2f, 23f), b);
+            }
+        }
+
+        /// Ojo de visibilidad: exaltado al correr, abierto si está expuesto y cerrado si está oculto.
+        void DibujarOjo(Jugador j, float x, float y)
+        {
+            if (j.EscondidoEfectivo || j.CajaEfectiva || j.EnCobertura)
+            {
+                Caja(new Rect(x, y + 7f, 26f, 3f), new Color(0.35f, 0.9f, 0.6f));
+                Caja(new Rect(x + 3f, y + 4f, 4f, 2f), new Color(0.35f, 0.9f, 0.6f));
+                Caja(new Rect(x + 19f, y + 4f, 4f, 2f), new Color(0.35f, 0.9f, 0.6f));
+                return;
+            }
+            if (j.Corriendo)
+            {
+                Color rayo = new Color(1f, 0.85f, 0.3f);
+                Caja(new Rect(x + 11f, y, 3f, 4f), rayo);
+                Caja(new Rect(x + 11f, y + 20f, 3f, 4f), rayo);
+                Caja(new Rect(x - 3f, y + 9f, 3f, 3f), rayo);
+                Caja(new Rect(x + 26f, y + 9f, 3f, 3f), rayo);
+                Caja(new Rect(x + 1f, y + 3f, 24f, 16f), new Color(0.9f, 0.95f, 1f));
+                Caja(new Rect(x + 12f, y + 5f, 4f, 12f), new Color(0.9f, 0.2f, 0.15f));
+                return;
+            }
+            Caja(new Rect(x + 1f, y + 4f, 24f, 12f), new Color(0.05f, 0.1f, 0.08f));
+            Caja(new Rect(x + 3f, y + 6f, 20f, 8f), new Color(0.85f, 0.95f, 0.9f));
+            Caja(new Rect(x + 11f, y + 6f, 4f, 8f), new Color(0.05f, 0.1f, 0.08f));
+        }
+
+        /// Ruleta que aparece al mantener Tab. No cambia las teclas: 1-5 eligen, V/F/G usan.
+        void DibujarRuleta(Jugador j)
+        {
+            const int segmentos = 8;
+            float cx = Ancho * 0.5f, cy = Alto * 0.5f;
+            Caja(new Rect(cx - 84f, cy - 84f, 168f, 168f), new Color(0f, 0f, 0f, 0.78f));
+            string[] nombres = { "F NIEVE", "1 ESPUMA", "2 LANZANIEVE", "3 RIFLE", "4 HUMO", "5 SEÑUELO", "V TASER", "G CAJA" };
+            bool[] disponible = new bool[segmentos];
+            disponible[0] = j.BolasNieve > 0;
+            for (int i = 0; i < 5; i++)
+                disponible[i + 1] = j.Armas != null && j.Armas.Obtenidas[i] && j.Armas.Municiones[i].Actual > 0;
+            disponible[6] = !j.Taser.Inutilizada && j.Taser.Tiros > 0;
+            disponible[7] = j.TieneCaja;
+
+            var matriz = GUI.matrix;
+            for (int i = 0; i < segmentos; i++)
+            {
+                bool activo = i > 0 && i < 6 && j.Armas != null && j.Armas.Indice == i - 1;
+                Color c = activo ? new Color(1f, 0.9f, 0.45f) : disponible[i]
+                    ? new Color(0.3f, 0.8f, 0.5f) : new Color(0.25f, 0.28f, 0.32f);
+                GUIUtility.RotateAroundPivot(i * 360f / segmentos, new Vector2(cx, cy));
+                Caja(new Rect(cx - 5f, cy - 66f, 10f, 28f), c);
+                GUI.matrix = matriz;
+            }
+            for (int i = 0; i < segmentos; i++)
+            {
+                float a = (i * 360f / segmentos - 90f) * Mathf.Deg2Rad;
+                var p = new Vector2(cx + Mathf.Cos(a) * 47f, cy + Mathf.Sin(a) * 47f);
+                Etiqueta(new Rect(p.x - 24f, p.y - 8f, 48f, 16f), nombres[i], monoPequeno,
+                    disponible[i] ? Color.white : new Color(0.45f, 0.48f, 0.52f));
+            }
+            Etiqueta(new Rect(cx - 40f, cy - 10f, 80f, 16f), "ARSENAL", monoCentro, Color.white);
+            Etiqueta(new Rect(cx - 62f, cy + 11f, 124f, 14f), "1-5 ELEGIR  V/F/G USAR", monoPequeno, new Color(0.7f, 0.85f, 0.75f));
+        }
+
         /// Negro que entra al encerrar, se abre sobre la celda y vuelve al final de la secuencia.
         static float FundidoCelda(float t)
         {
@@ -144,39 +248,35 @@ namespace ChristmasGear.Juego
             var j = Jugador.Actual;
             if (j != null)
             {
-                string postura = j.Escondido ? "Escondido" : j.ConCaja ? "Con caja" : j.EnCobertura ? "En cobertura" : j.Postura switch
-                {
-                    Postura.Agachado => "Agachado",
-                    Postura.Arrastrado => "Arrastrado",
-                    _ => j.Corriendo ? "Corriendo" : "De pie"
-                };
                 bool avisoCaja = j.TieneCaja && !j.ConCaja;
                 string taser = j.Taser.Tiros > 0 ? "TASER 1  (V)" : j.Taser.Inutilizada ? "TASER INUTILIZADO" : null;
                 string arma = j.Armas == null ? null : j.Armas.EstadoHud();
-                float alto = 36 + (avisoCaja ? 16 : 0) + (taser != null ? 16 : 0) + (arma != null ? 16 : 0);
-                float vidaY = Alto - 34 - alto;
+                float alto = 40 + (avisoCaja ? 14 : 0) + (taser != null ? 14 : 0) + (arma != null ? 14 : 0);
+                float yPanel = Alto - 10 - alto;
+                float vidaY = yPanel - 6;
                 bool parpadea = j.TiempoDano > 0f && Mathf.FloorToInt(Time.unscaledTime * 12f) % 2 == 0;
                 Etiqueta(new Rect(16, vidaY, 60, 12), "VIDA", monoPequeno, parpadea ? new Color(1f, 0.45f, 0.4f) : Color.white);
                 Caja(new Rect(58, vidaY + 2, 80, 8), new Color(0f, 0f, 0f, 0.8f));
                 float anchoVida = 80f * Mathf.Clamp01((float)j.Vida.Actual / Vida.Max);
                 if (anchoVida > 0f)
                     Caja(new Rect(58, vidaY + 2, anchoVida, 8), parpadea ? new Color(1f, 0.35f, 0.3f) : new Color(0.35f, 0.85f, 0.55f));
-                Caja(new Rect(10, Alto - 10 - alto, 130, alto), new Color(0f, 0f, 0f, 0.5f));
-                Etiqueta(new Rect(16, Alto - 8 - alto, 120, 16), postura.ToUpperInvariant(), mono, Color.white);
-                Etiqueta(new Rect(16, Alto - alto + 8, 120, 16), $"NIEVE {j.BolasNieve}/{Jugador.MaxBolas}", mono, new Color(0.8f, 0.9f, 1f));
-                float fila = Alto - alto + 24;
+                Caja(new Rect(10, yPanel, 140, alto), new Color(0f, 0f, 0f, 0.5f));
+                DibujarFigura(j, 14f, yPanel + 4f);
+                DibujarOjo(j, 100f, yPanel + 7f);
+                Etiqueta(new Rect(43, yPanel + 7, 52, 14), "F " + j.BolasNieve, monoPequeno, new Color(0.8f, 0.9f, 1f));
+                float fila = yPanel + 22;
                 if (avisoCaja)
                 {
-                    Etiqueta(new Rect(16, fila, 120, 16), "CAJA: G", mono, new Color(1f, 0.75f, 0.75f));
-                    fila += 16;
+                    Etiqueta(new Rect(43, fila, 96, 14), "G CAJA", monoPequeno, new Color(1f, 0.75f, 0.75f));
+                    fila += 14;
                 }
                 if (taser != null)
                 {
-                    Etiqueta(new Rect(16, fila, 120, 16), taser, mono, j.Taser.Inutilizada ? new Color(1f, 0.45f, 0.4f) : new Color(0.6f, 0.9f, 1f));
-                    fila += 16;
+                    Etiqueta(new Rect(43, fila, 96, 14), taser, monoPequeno, j.Taser.Inutilizada ? new Color(1f, 0.45f, 0.4f) : new Color(0.6f, 0.9f, 1f));
+                    fila += 14;
                 }
                 if (arma != null)
-                    Etiqueta(new Rect(16, fila, 120, 16), arma + "  (V)", mono, new Color(1f, 0.8f, 0.5f));
+                    Etiqueta(new Rect(43, fila, 96, 14), arma + " (V)", monoPequeno, new Color(1f, 0.8f, 0.5f));
                 if (!string.IsNullOrEmpty(j.AccionDisponible))
                     Etiqueta(new Rect(0, Alto - 40, anchoVirtual, 20), j.AccionDisponible, centro, new Color(1f, 0.95f, 0.6f));
                 if (j.Agarrado)
@@ -184,6 +284,7 @@ namespace ChristmasGear.Juego
                     Caja(new Rect(0, Alto - 18, anchoVirtual, 8), new Color(0f, 0f, 0f, 0.8f));
                     Caja(new Rect(0, Alto - 18, anchoVirtual * j.Forcejeo.Progreso, 8), new Color(1f, 0.8f, 0.25f, 0.95f));
                 }
+                if (ruletaAbierta) DibujarRuleta(j);
             }
 
             if (DirectorAlerta.Existe && DirectorAlerta.Instancia.Fase != FaseAlerta.Normal)
