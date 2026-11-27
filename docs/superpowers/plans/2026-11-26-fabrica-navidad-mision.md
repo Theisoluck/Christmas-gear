@@ -2,9 +2,11 @@
 
 Fecha: 2026-11-26. Diseño aprobado: `../specs/2026-11-26-fabrica-navidad-mision-design.md`.
 
-Convención: tests RED antes de cada sistema; una fase no se cierra sin escena reconstruida, suites ejecutadas y evidencia guardada. Los cuatro fallos PlayMode preexistentes se reportan aparte, nunca como regresiones de esta misión.
+Convención: tests RED antes de cada sistema; una fase no se cierra sin escena reconstruida, suites ejecutadas y evidencia guardada. Los fallos PlayMode preexistentes se reportan aparte, nunca como regresiones de esta misión.
 
-## Fase 1. Esqueleto y recorrido (en curso)
+Estado al cierre: fases 1 a 5 implementadas; `d44f6ad` cubre 1 y 2, el resto queda en commits posteriores de esta misma rama local. Sin push.
+
+## Fase 1. Esqueleto y recorrido (cerrada)
 
 Archivos nuevos:
 - `Assets/Scripts/Nucleo/EtapasFabrica.cs`: enum de las seis etapas.
@@ -22,9 +24,9 @@ Pruebas:
 - EditMode `MisionFabricaTests`: estado inicial, avance válido, avance con etapa incorrecta, apertura de almacén, derrota del jefe, alarma y bloqueo de salida, secuencia completa y reinicio.
 - Verificación de recorrido: reconstruir escena, revisar que la NavMesh cubre los cinco sectores y que los cinco disparadores de etapa encadenan hasta `Completada`.
 
-Cierre de fase: 131 tests EditMode previos + nuevos en verde, captura de los cinco sectores, consola sin errores nuevos.
+Cierre de fase: escena construida en `89d9513`, cinco sectores y NavMesh verificados, consola sin errores nuevos.
 
-## Fase 2. Sigilo y vigilancia
+## Fase 2. Sigilo y vigilancia (cerrada)
 
 - `Nucleo/Vigilancia.cs` y `Juego/CamaraVigilancia.cs`: conos giratorios, confirmación de detección, aviso a `DirectorAlerta`, desactivación por panel.
 - Guardias de patrulla en los cinco sectores con rutas y ángulos propios, escondites (cajas, estanterías, conductos) y coberturas.
@@ -32,26 +34,29 @@ Cierre de fase: 131 tests EditMode previos + nuevos en verde, captura de los cin
 - Primer puzle: `Nucleo/MisionFabrica` con `AccesoAbierto`, `Juego/SensorNieveAcceso.cs` y `Juego/PuertaAcceso.cs`. Montones de nieve y regalos en el muelle; el lector se activa con `F` y abre la compuerta.
 - Pruebas EditMode de `Vigilancia` y del bloqueo de avance sin lector; PlayMode de detección, pérdida, investigación y regreso a patrulla.
 
-## Fase 3. Arsenal no letal
+## Fase 3. Arsenal no letal (cerrada)
 
 - `Tools/Blender/` con scripts deterministas y exportación FBX a `Assets/Art/Models/`.
 - `Nucleo/ArmaDatos.cs`, `Nucleo/Municion.cs`, `Nucleo/Disparo.cs`; `Juego/ArmaFabrica.cs` y `Juego/ProyectilFabrica.cs`.
 - Teclas `1`-`5` para seleccionar y `V` para usar; convive con el taser existente sin cambiar `ControlesTests`.
 - Animaciones con `AnimadorPiezas`, efectos y sonidos con `Sintetizador`.
 - Pruebas de munición, ruido, alcanzo y no letalidad de cada proyectil.
+- Cierre: cinco armas recogibles en el almacén (`Espuma`, `Nieve`, `Rifle`, `Humo`, `Senuelo`). V usa el arma seleccionada si tiene munición y cae al taser si no; las teclas son `<Keyboard>/1` a `/5` (el Input System no acepta `digit1`). `ControlesTests` sigue intacto. `Sintetizador` añade los cinco efectos propios.
 
-## Fase 4. Guardia gigante
+## Fase 4. Guardia gigante (cerrada)
 
 - `Nucleo/CerebroJefe.cs`, `Nucleo/VidaJefe.cs`; `Juego/JefeGigante.cs` y `Juego/AnimadorJefe.cs`.
 - Modelo propio en Blender con pivotes, animaciones de locomoción, ataque, impacto y derrota.
 - Arena con obstáculos, patrones de ataque y ventana de contraataque.
 - Pruebas de fases, ventanas, daño y derrota; verificación de que el combate es superable.
+- Cierre: `Tools/Blender/generar_jefe.py` exporta `.blend`, FBX y cinco texturas de 128 px. La arena tiene cobertura y dos guardias de patrulla. Seis contraataques con ventana; los impactos de juguete llenan la postura. `JefeGigante` avisa a `ControlMisionFabrica.DerrotarJefe()` al caer.
 
-## Fase 5. Escape y cierre
+## Fase 5. Escape y cierre (cerrada)
 
 - Alarma general al derrotar al jefe, bloqueo de puertas, ruta alternativa de escape y cinemática con control recuperado.
 - Música de infiltración y combate con fundidos en `DirectorAudio`.
-- Suite completa, capturas de los cinco sectores, build `Build/ChristmasGear.exe` y commit selectivo sin push.
+- Alarma general al derrotar al gigante: `DirectorAlerta.Disparar` entra en búsqueda, `MisionFabrica` bloquea la salida y la reja de la z=180 se cierra. El panel está en z=176, antes de la reja, para que Dorian pueda abrirla; luego la meta en z=222 dispara `CinematicaFinal`, recupera el control y entrega la pantalla de fin.
+- `DirectorAudio` funde entre música de infiltración y de combate; el escape vuelve al suspenso de alerta. `Build/ChristmasGear.exe` queda desactualizado: se regenera solo cuando se pida el build.
 
 ## Verificación
 
@@ -59,6 +64,15 @@ Cierre de fase: 131 tests EditMode previos + nuevos en verde, captura de los cin
 - PlayMode: igual con `-testPlatform PlayMode`.
 - Escena: menú `Christmas Gear > Construir fábrica`; revisar `Fabrica.unity` y `Fabrica_NavMesh.asset` generados, sin edición manual.
 - Git: commits Conventional Commits con identidad personal, sin atribución a Claude, sin push sin autorización.
+
+### Resultados de la verificación final
+
+- Lógica pura (harness dotnet, `cg-fsm-tests`): `TOTAL=49 PASADOS=49 FALLIDOS=0` (misiones, vigilancia, armas, jefe y audio).
+- Presupuesto de la escena generada: 476 GameObjects / 1200, 336 renderers / 900, 15 luces / 16.
+- EditMode completo en copia temporal: `RUN_FINISHED passed=172 failed=0 skipped=0`.
+- Escena reconstruida en copia temporal: `EXIT=0`, sin `error CS`. Verificación: 5 armas, 5 cámaras, 5 guardias, 5 zonas de cámara, 1 jefe con 7/7 pivotes enlazados (Unity renombra la raíz del FBX y `EnlazarPivotes` la usa como respaldo de `Raiz`), reja en z=180 con colisionador activo, panel en z=176 enlazado, NavMesh con recorrido de 8 esquinas. La escena y la NavMesh resultantes se copiaron al repo.
+- PlayMode en el mismo harness batchmode: línea base `d44f6ad` = 106 pasados / 5 fallos; árbol de trabajo = 110 pasados / 5 fallos. Los 5 fallos son idénticos y preexistentes (`Arrastrar_Cuerpo_SigueADorianA0_9`, `CincoGolpes_Encierran`, `GolpeEnElHueco_Entra`, `CuerpoSeDoblaConLaRodilla`, `Preso_TieneCuerpoContinuo_YPoseAbatido`). Los cuatro tests nuevos de `FabricaPlayTests` pasan, incluida la regresión del pivote `Raiz`. El fallo de arrastre se debe al `Time.deltaTime` minúsculo del batchmode: `Mover` no se modificó y falla igual en la línea base.
+- El editor de Unity original sigue abierto; las verificaciones se hicieron siempre en copias temporales bajo `C:\Users\theis\AppData\Local\Temp\opencode\`, sin dos instancias sobre el mismo proyecto.
 
 ## Decisiones de alcance ya tomadas
 

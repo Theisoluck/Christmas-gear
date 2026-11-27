@@ -34,10 +34,12 @@ namespace ChristmasGear.EditorTools
 
         static Transform nivel;
         static readonly List<CamaraVigilancia> camaras = new List<CamaraVigilancia>();
+        static CompuertaEmergencia compuertaEmergencia;
 
         [MenuItem("Christmas Gear/Construir fábrica")]
         public static void Construir()
         {
+            PrepararModeloJefe();
             var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             camaras.Clear();
             nivel = new GameObject("Nivel").transform;
@@ -60,6 +62,7 @@ namespace ChristmasGear.EditorTools
 
             Personajes();
             Logica();
+            CrearJefe();
             Camaras();
 
             EditorSceneManager.SaveScene(escena, RutaEscena);
@@ -70,6 +73,30 @@ namespace ChristmasGear.EditorTools
             };
             AssetDatabase.SaveAssets();
             Debug.Log("[ChristmasGear] Fábrica construida en " + RutaEscena);
+        }
+
+        /// Texturas pixeladas y FBX sin luces ni cámaras: el modelo de Blender entra con el mismo
+        /// aspecto PS1 que el resto de la fábrica.
+        static void PrepararModeloJefe()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("Jefe_ t:Texture2D"))
+            {
+                string ruta = AssetDatabase.GUIDToAssetPath(guid);
+                if (AssetImporter.GetAtPath(ruta) is TextureImporter textura)
+                {
+                    textura.filterMode = FilterMode.Point;
+                    textura.mipmapEnabled = false;
+                    textura.textureCompression = TextureImporterCompression.Uncompressed;
+                    textura.SaveAndReimport();
+                }
+            }
+            if (AssetImporter.GetAtPath("Assets/Art/Models/JefeGigante.fbx") is ModelImporter modelo)
+            {
+                modelo.importCameras = false;
+                modelo.importLights = false;
+                modelo.meshCompression = ModelImporterMeshCompression.Off;
+                modelo.SaveAndReimport();
+            }
         }
 
         static void GuardarNavMesh(NavMeshSurface superficie)
@@ -158,6 +185,15 @@ namespace ChristmasGear.EditorTools
             documento.Titulo = titulo;
             documento.Texto = texto;
             Bloque("Papel", new Vector3(x, 0.06f, z), new Vector3(0.6f, 0.06f, 0.4f), Nieve);
+        }
+
+        static void Arma(TipoArma id, float x, float z, int cantidad)
+        {
+            var zona = Volumen("Arma" + id, new Vector3(x, 1f, z), new Vector3(1.8f, 2f, 1.8f))
+                .AddComponent<RecolectableArma>();
+            zona.Arma = id;
+            zona.Cantidad = cantidad;
+            Bloque("CajaArma", new Vector3(x, 0.45f, z), new Vector3(1f, 0.9f, 0.7f), Amarillo);
         }
 
         static void Monticulo(float x, float z)
@@ -383,6 +419,46 @@ namespace ChristmasGear.EditorTools
             CrearCamara("AlmacenSur", 2f, 112f, 90f, 10f);
             PanelCamaras(-13f, 108f);
             Documento("Inventario", 7f, 116f, "INVENTARIO", "Espuma, nieve y humo. Todo de juguete. Ningún proyectil perfora chalecos.");
+            Arma(TipoArma.Espuma, -11f, 100f, 4);
+            Arma(TipoArma.Nieve, 11f, 108f, 3);
+            Arma(TipoArma.Rifle, -11f, 116f, 5);
+            Arma(TipoArma.Humo, 6f, 122f, 2);
+            Arma(TipoArma.Senuelo, 11f, 120f, 3);
+        }
+
+        static void CrearJefe()
+        {
+            var go = new GameObject("JefeGigante");
+            go.transform.SetParent(nivel, false);
+            go.transform.position = new Vector3(0f, 0f, 166f);
+            go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            var capsula = go.AddComponent<CapsuleCollider>();
+            capsula.center = new Vector3(0f, 2.1f, 0f);
+            capsula.height = 4.2f;
+            capsula.radius = 0.9f;
+            var agente = go.AddComponent<NavMeshAgent>();
+            agente.radius = 0.85f;
+            agente.height = 4.2f;
+            agente.speed = 2.3f;
+            agente.acceleration = 6f;
+            agente.angularSpeed = 180f;
+            agente.stoppingDistance = 2.6f;
+            agente.autoBraking = true;
+
+            var jefe = go.AddComponent<JefeGigante>();
+            // Modelo propio exportado desde Blender. Si no está importado, JefeGigante arma uno
+            // con piezas propias para que la escena siga siendo jugable.
+            var modelo = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/JefeGigante.fbx");
+            if (modelo != null)
+            {
+                var instancia = (GameObject)PrefabUtility.InstantiatePrefab(modelo);
+                // Unity renombra la raíz del FBX con el nombre del asset; EnlazarPivotes la usa como Raiz.
+                instancia.transform.SetParent(go.transform, false);
+                foreach (var renderer in instancia.GetComponentsInChildren<Renderer>())
+                    if (renderer.sharedMaterial == null || renderer.sharedMaterial.mainTexture == null)
+                        renderer.sharedMaterial = Paleta.Mat(Acero, Patron.Metal);
+                jefe.AsignarVisual(instancia.transform);
+            }
         }
 
         static void Arena()
@@ -402,6 +478,14 @@ namespace ChristmasGear.EditorTools
             Bloque("DintelArena", new Vector3(7f, 3.6f, 180f), new Vector3(6f, 0.8f, 0.6f), Amarillo);
             Lampara(0f, 5.5f, 155f, new Color(1f, 0.5f, 0.35f), 2f, 12f);
             Lampara(0f, 5.5f, 172f, new Color(1f, 0.5f, 0.35f), 2f, 12f);
+
+            var puertaGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            puertaGo.name = "CompuertaEmergencia";
+            puertaGo.transform.SetParent(nivel, false);
+            puertaGo.transform.position = new Vector3(7f, 1.6f, 180f);
+            puertaGo.transform.localScale = new Vector3(6f, 3.2f, 0.5f);
+            puertaGo.GetComponent<Renderer>().sharedMaterial = Paleta.Mat(Oxido, Patron.Metal);
+            compuertaEmergencia = puertaGo.AddComponent<CompuertaEmergencia>();
         }
 
         static void Salida()
@@ -411,8 +495,12 @@ namespace ChristmasGear.EditorTools
                 Suelo("Escritorio", new Vector3(-11f, 0f, 190f + i * 9f), new Vector3(2.6f, 1f, 1.4f), Madera, true);
                 Bloque("Conducto", new Vector3(0f, 4.2f, 190f + i * 10f), new Vector3(4f, 0.6f, 0.6f), Acero);
             }
-            Suelo("PanelSalida", new Vector3(11f, 0f, 210f), new Vector3(1f, 1.8f, 1.2f), Negro, true);
-            Bloque("LuzPanel", new Vector3(10.4f, 1.4f, 210f), new Vector3(0.12f, 0.4f, 0.5f), Rojo);
+            // El panel queda antes de la reja: si estuviera al otro lado, Dorian no podría abrirla.
+            Suelo("PanelSalida", new Vector3(11f, 0f, 176f), new Vector3(1f, 1.8f, 1.2f), Negro, true);
+            var panel = Volumen("PanelEmergencia", new Vector3(11f, 1f, 176f), new Vector3(2f, 2f, 2f))
+                .AddComponent<SalidaEmergencia>();
+            panel.Compuerta = compuertaEmergencia;
+            Bloque("LuzPanel", new Vector3(10.4f, 1.4f, 176f), new Vector3(0.12f, 0.4f, 0.5f), Rojo);
             Bloque("SenalSalida", new Vector3(7f, 3f, 224f), new Vector3(3f, 0.8f, 0.2f), Verde);
             Volumen("MetaFabrica", new Vector3(7f, 1f, 222f), new Vector3(4f, 2f, 2f)).AddComponent<MetaFabrica>();
             Lampara(7f, 4f, 205f, new Color(0.6f, 1f, 0.7f));
@@ -446,6 +534,10 @@ namespace ChristmasGear.EditorTools
                 new[] { new Vector3(-9f, 0f, 64f), new Vector3(-9f, 0f, 82f), new Vector3(9f, 0f, 82f) });
             FabricaPersonajes.CrearGuardia(new Vector3(5f, 0f, 112f), 180f,
                 new[] { new Vector3(5f, 0f, 112f), new Vector3(-5f, 0f, 126f), new Vector3(5f, 0f, 126f) });
+            FabricaPersonajes.CrearGuardia(new Vector3(-11f, 0f, 152f), 90f,
+                new[] { new Vector3(-11f, 0f, 152f), new Vector3(-11f, 0f, 172f), new Vector3(-4f, 0f, 172f) });
+            FabricaPersonajes.CrearGuardia(new Vector3(11f, 0f, 194f), 180f,
+                new[] { new Vector3(11f, 0f, 194f), new Vector3(11f, 0f, 214f), new Vector3(2f, 0f, 214f) });
         }
 
         static void Punto(int indice, float x, float z)

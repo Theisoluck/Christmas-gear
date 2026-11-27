@@ -10,7 +10,7 @@ namespace ChristmasGear.Juego
             if (otro.GetComponent<Jugador>() == null) return;
             var control = ControlMisionFabrica.Instancia;
             if (control == null || !control.Completar()) return;
-            if (GestorJuego.Instancia != null) GestorJuego.Instancia.Terminar();
+            CinematicaFinal.Iniciar();
         }
     }
 }
