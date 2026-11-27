@@ -24,7 +24,7 @@ Pruebas:
 - EditMode `MisionFabricaTests`: estado inicial, avance válido, avance con etapa incorrecta, apertura de almacén, derrota del jefe, alarma y bloqueo de salida, secuencia completa y reinicio.
 - Verificación de recorrido: reconstruir escena, revisar que la NavMesh cubre los cinco sectores y que los cinco disparadores de etapa encadenan hasta `Completada`.
 
-Cierre de fase: escena construida en `89d9513`, cinco sectores y NavMesh verificados, consola sin errores nuevos.
+Cierre de fase: escena construida en `89d9513`, cinco sectores y NavMesh verificados, consola sin errores nuevos. A petición de Axel, los cinco encuadres son cenitales fijos (inclinación 65°, altura 24-30 m, FOV 65°) para ver la fábrica desde arriba conservando los cortes por sala.
 
 ## Fase 2. Sigilo y vigilancia (cerrada)
 

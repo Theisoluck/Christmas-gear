@@ -593,17 +593,18 @@ namespace ChristmasGear.EditorTools
 
         static void Camaras()
         {
-            // Encuadres fijos por sala, con cortes secos. RetencionDireccion evita girar al cortar.
+            // Encuadres cenitales fijos por sala: altura e inclinación calculadas para cubrir cada
+            // volumen completo con cortes secos. RetencionDireccion evita girar al cortar.
             Zona("CamaraMuelle", new Vector3(0f, 2f, 20f), new Vector3(30f, 6f, 40f),
-                ModoCamara.Fija, new Vector3(32f, 0f, 0f), new Vector3(0f, 11f, -8f), 52f);
+                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 24f, 3f), 65f);
             Zona("CamaraLinea", new Vector3(0f, 2f, 65f), new Vector3(30f, 6f, 50f),
-                ModoCamara.MiraJugador, default, new Vector3(0f, 10f, 65f), 48f, 1);
+                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 30f, 43f), 65f, 1);
             Zona("CamaraAlmacen", new Vector3(0f, 2f, 110f), new Vector3(30f, 6f, 40f),
-                ModoCamara.Fija, new Vector3(34f, -38f, 0f), new Vector3(9f, 9f, 108f), 46f);
+                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 24f, 93f), 65f);
             Zona("CamaraArena", new Vector3(0f, 2f, 155f), new Vector3(30f, 6f, 50f),
-                ModoCamara.MiraJugador, default, new Vector3(0f, 13f, 155f), 54f, 1);
+                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(0f, 30f, 133f), 65f, 1);
             Zona("CamaraSalida", new Vector3(0f, 2f, 203f), new Vector3(30f, 6f, 45f),
-                ModoCamara.Fija, new Vector3(34f, 28f, 0f), new Vector3(-8f, 10f, 203f), 46f);
+                ModoCamara.Fija, new Vector3(65f, 0f, 0f), new Vector3(-8f, 28f, 183f), 65f);
 
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
