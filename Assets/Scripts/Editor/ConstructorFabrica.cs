@@ -345,16 +345,15 @@ namespace ChristmasGear.EditorTools
             return d;
         }
 
-        static void Zona(string nombre, Vector3 centro, Vector3 tam, ModoCamara modo, Vector3 rot,
-            Vector3 posicion, float fov, int prioridad = 0, float transicion = 0.4f)
+        static void ZonaFija(string nombre, Vector3 centro, Vector3 tam, Vector3 posicion,
+            Vector3 objetivo, float fov, int prioridad = 0)
         {
             var z = Volumen(nombre, centro, tam).AddComponent<ZonaCamara>();
-            z.Modo = modo;
-            z.Rotacion = rot;
+            z.Modo = ModoCamara.Fija;
             z.Posicion = posicion;
+            z.Rotacion = Quaternion.LookRotation(objetivo - posicion).eulerAngles;
             z.CampoVision = fov;
             z.Prioridad = prioridad;
-            z.Transicion = transicion;
         }
 
         // ---------- escenario ----------
@@ -656,31 +655,52 @@ namespace ChristmasGear.EditorTools
 
         static void Camaras()
         {
-            // Encuadres fijos por tramo de pasillo: oblicuo cerrado (55°, 12 m, FOV 50) para que
-            // Dorian y los guardias se vean grandes, y cenital solo en el puzle y en la pelea.
-            // Cada zona se funde con la siguiente en 0,4 s en lugar de cortar en seco.
-            Zona("CamaraMuelle", new Vector3(0f, 2f, 3f), new Vector3(30f, 6f, 20f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, -5f), 50f);
-            Zona("CamaraPuzzle", new Vector3(0f, 2f, 26f), new Vector3(30f, 6f, 26f),
-                ModoCamara.Fija, new Vector3(90f, 0f, 0f), new Vector3(0f, 24f, 30f), 50f, 0, 0.5f);
-            Zona("CamaraLineaSur", new Vector3(0f, 2f, 50f), new Vector3(30f, 6f, 22f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 42f), 50f);
-            Zona("CamaraLineaNorte", new Vector3(0f, 2f, 71f), new Vector3(30f, 6f, 20f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 63f), 50f);
-            Zona("CamaraLineaFin", new Vector3(0f, 2f, 88f), new Vector3(30f, 6f, 14f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 11f, 79f), 52f);
-            Zona("CamaraAlmacenSur", new Vector3(0f, 2f, 105f), new Vector3(30f, 6f, 20f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 98f), 50f);
-            Zona("CamaraAlmacenNorte", new Vector3(0f, 2f, 124f), new Vector3(30f, 6f, 18f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 116f), 50f);
-            Zona("CamaraArenaAcceso", new Vector3(0f, 2f, 143f), new Vector3(30f, 6f, 20f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 136f), 50f);
-            Zona("CamaraArenaJefe", new Vector3(0f, 2f, 166f), new Vector3(20f, 6f, 26f),
-                ModoCamara.Fija, new Vector3(90f, 0f, 0f), new Vector3(0f, 26f, 163f), 56f, 0, 0.5f);
-            Zona("CamaraSalida", new Vector3(0f, 2f, 191.5f), new Vector3(30f, 6f, 23f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 184f), 50f);
-            Zona("CamaraSalidaFin", new Vector3(0f, 2f, 215f), new Vector3(30f, 6f, 24f),
-                ModoCamara.Fija, new Vector3(55f, 0f, 0f), new Vector3(0f, 12f, 207f), 50f);
+            // MGS1: encuadre fijo por tramo, corte seco al cruzar el límite invisible y plano cerrado.
+            // Cámaras a 5,2 m del suelo mirando en diagonal: el pasillo de 6 m llena la pantalla.
+            // Las bahías tienen su propio encuadre para que Dorian no salga de plano al entrar en ellas.
+            void Pasillo(string nombre, float z0, float z1, int lado, float fov = 45f, float ancho = 7f)
+            {
+                float zc = (z0 + z1) * 0.5f;
+                ZonaFija(nombre, new Vector3(0f, 2f, zc), new Vector3(ancho, 6f, z1 - z0),
+                    new Vector3(lado * 4.5f, 5.2f, zc - 6f), new Vector3(0f, 1f, zc + 2f), fov);
+            }
+
+            void Bahia(string nombre, float z0, float z1, int lado, float fov = 48f)
+            {
+                float zc = (z0 + z1) * 0.5f;
+                ZonaFija(nombre, new Vector3(lado * 8.5f, 2f, zc), new Vector3(11f, 6f, z1 - z0),
+                    new Vector3(lado * 12f, 5.2f, zc - 6f), new Vector3(lado * 8f, 1f, zc + 1f), fov, 1);
+            }
+
+            Pasillo("CamaraMuelle", -7f, 8f, 1);
+            Pasillo("CamaraMuelleSur", 8f, 20f, -1);
+            Pasillo("CamaraNieve", 20f, 32f, 1);
+            Pasillo("CamaraLector", 32f, 40f, -1);
+            Pasillo("CamaraLineaInicio", 40f, 54f, 1);
+            Pasillo("CamaraLineaCentro", 54f, 68f, -1);
+            Pasillo("CamaraLineaFin", 68f, 82f, 1);
+            Pasillo("CamaraLineaSalida", 82f, 92f, -1);
+            Pasillo("CamaraAlmacenSur", 92f, 106f, 1);
+            Pasillo("CamaraAlmacenNorte", 106f, 120f, -1);
+            Pasillo("CamaraAlmacenFin", 120f, 132f, 1);
+            // La arena mide 16 m: encuadres algo más abiertos para que el gigante quepa entero.
+            Pasillo("CamaraArenaAcceso", 132f, 146f, -1, 48f, 16f);
+            Pasillo("CamaraArenaCentro", 146f, 160f, 1, 48f, 16f);
+            Pasillo("CamaraArenaJefe", 160f, 174f, -1, 52f, 16f);
+            Pasillo("CamaraArenaSalida", 174f, 182f, 1, 48f, 16f);
+            Pasillo("CamaraSalida", 182f, 198f, -1);
+            Pasillo("CamaraSalidaFin", 198f, 216f, 1);
+            Pasillo("CamaraMeta", 216f, 229f, -1);
+
+            Bahia("CamaraMuelleOeste", 13f, 23f, -1);
+            Bahia("CamaraMuelleEste", 25f, 35f, 1);
+            Bahia("CamaraLineaOeste", 45f, 55f, -1);
+            Bahia("CamaraLineaEste", 69f, 79f, 1);
+            Bahia("CamaraAlmacenOeste", 97f, 107f, -1);
+            Bahia("CamaraAlmacenEste", 113f, 123f, 1);
+            Bahia("CamaraPanelCamaras", 114f, 124f, -1, 50f);
+            Bahia("CamaraSalidaOeste", 187f, 197f, -1);
+            Bahia("CamaraSalidaEste", 205f, 215f, 1);
 
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -699,8 +719,10 @@ namespace ChristmasGear.EditorTools
                     if (m != null && !opacos.Contains(m)) opacos.Add(m);
             director.Opacos = opacos.ToArray();
             director.Transparentes = opacos.ConvertAll(Paleta.Transparente).ToArray();
-            cam.fieldOfView = 50f;
-            camGo.transform.SetPositionAndRotation(new Vector3(0f, 12f, -5f), Quaternion.Euler(55f, 0f, 0f));
+            cam.fieldOfView = 45f;
+            Vector3 inicio = new Vector3(4.5f, 5.2f, -5.5f);
+            camGo.transform.SetPositionAndRotation(inicio,
+                Quaternion.LookRotation(new Vector3(0f, 1f, 2.5f) - inicio));
         }
     }
 }

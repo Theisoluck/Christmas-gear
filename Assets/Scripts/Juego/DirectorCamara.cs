@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace ChristmasGear.Juego
 {
-    /// Cámara oblicua desde arriba que sigue a Dorian de cerca. Una ZonaCamara puede fijar el encuadre
-    /// de un pasillo o sala, incluida una vista cenital, y se funde suavemente al entrar y al salir.
+    /// Cámara que sigue a Dorian en el bosque y usa encuadres fijos en la fábrica. Al cruzar el límite
+    /// invisible de una ZonaCamara el plano cambia en seco, como en MGS1, sin fundidos ni seguimiento.
     /// Lo grande que tapa a Dorian o queda encima de él (muros, techos, copas de pinos) se vuelve semitransparente.
     [RequireComponent(typeof(Camera))]
     public class DirectorCamara : MonoBehaviour
@@ -13,10 +13,8 @@ namespace ChristmasGear.Juego
         public float Inclinacion = 54f;
         public float CampoVision = 50f;
         public float Anticipacion = 1.6f;
-        /// Rapidez del seguimiento continuo fuera de las zonas fijas.
+        /// Rapidez del seguimiento continuo en el bosque, donde no hay zonas fijas.
         public float Suavizado = 6f;
-        /// Duración de la fusión al volver al seguimiento continuo.
-        public float TransicionZona = 0.45f;
         /// Solo se transparenta lo que es más alto que esto (metros): lo bajo nunca estorba.
         public float AlturaMinima = 1.2f;
         /// Pares de materiales preparados por el constructor del nivel (opaco y su versión transparente).
@@ -49,8 +47,6 @@ namespace ChristmasGear.Juego
         Vector3 posicionCuadro;
         Quaternion rotacionCuadro;
         float fovCuadro;
-        float duracionTransicion;
-        float restoTransicion;
         bool primerCuadro = true;
 
         void Start()
@@ -68,43 +64,30 @@ namespace ChristmasGear.Juego
             if (j == null) return;
             Vector3 p = j.transform.position;
 
-            bool cambio = false;
-            if (actual == null || !actual.Contiene(p))
+            ZonaCamara nueva = null;
+            foreach (var z in zonas)
+                if (z.Contiene(p)) { nueva = z; break; }
+
+            if (nueva != actual)
             {
-                ZonaCamara nueva = null;
-                foreach (var z in zonas)
-                    if (z.Contiene(p)) { nueva = z; break; }
-                if (nueva != actual) { actual = nueva; cambio = true; }
+                actual = nueva;
+                // MGS1: cruce de un límite invisible = corte seco al encuadre del nuevo tramo.
+                if (actual != null) Aplicar(ObjetivoZona(actual, j));
             }
 
-            Cuadro objetivo = actual == null ? ObjetivoSeguir(j) : ObjetivoZona(actual, j);
-            if (primerCuadro)
+            if (actual == null)
             {
-                Aplicar(objetivo);
-                primerCuadro = false;
-            }
-            else
-            {
-                if (cambio)
-                {
-                    duracionTransicion = Mathf.Max(0.01f, actual == null ? TransicionZona : actual.Transicion);
-                    restoTransicion = duracionTransicion;
-                }
-
-                float alfa;
-                if (restoTransicion > 0f)
-                {
-                    restoTransicion = Mathf.Max(0f, restoTransicion - Time.unscaledDeltaTime);
-                    alfa = Mathf.SmoothStep(0f, 1f, 1f - restoTransicion / duracionTransicion);
-                }
-                else alfa = 1f - Mathf.Exp(-Suavizado * Time.unscaledDeltaTime);
-
+                // Sin zonas (el bosque): único caso con seguimiento continuo.
+                Cuadro objetivo = ObjetivoSeguir(j);
+                float alfa = primerCuadro ? 1f : 1f - Mathf.Exp(-Suavizado * Time.unscaledDeltaTime);
                 posicionCuadro = Vector3.Lerp(posicionCuadro, objetivo.Posicion, alfa);
                 rotacionCuadro = Quaternion.Slerp(rotacionCuadro, objetivo.Rotacion, alfa);
                 fovCuadro = Mathf.Lerp(fovCuadro, objetivo.CampoVision, alfa);
                 Aplicar();
             }
+            else if (primerCuadro) Aplicar(ObjetivoZona(actual, j));
 
+            primerCuadro = false;
             Transparentar(j);
         }
 
