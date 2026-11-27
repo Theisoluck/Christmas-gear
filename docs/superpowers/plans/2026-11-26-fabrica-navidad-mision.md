@@ -4,7 +4,7 @@ Fecha: 2026-11-26. Diseño aprobado: `../specs/2026-11-26-fabrica-navidad-mision
 
 Convención: tests RED antes de cada sistema; una fase no se cierra sin escena reconstruida, suites ejecutadas y evidencia guardada. Los fallos PlayMode preexistentes se reportan aparte, nunca como regresiones de esta misión.
 
-Estado al cierre: fases 1 a 5 implementadas; `d44f6ad` cubre 1 y 2, el resto queda en commits posteriores de esta misma rama local. Sin push.
+Estado al cierre: fases 1 a 5 implementadas y publicadas en `origin/feat/nivel-bosque`. `d44f6ad` cubre 1 y 2; `0be8c67`, `d0f69a4`, `22af743`, `4020529` y `44951d9` cubren el resto; `d41acf0` y `e604377` añaden el rediseño del recorrido y de los encuadres. Rama local y remota alineadas en `e604377`.
 
 ## Fase 1. Esqueleto y recorrido (cerrada)
 
@@ -56,14 +56,14 @@ Cierre de fase: escena construida en `89d9513`, cinco sectores y NavMesh verific
 - Alarma general al derrotar al jefe, bloqueo de puertas, ruta alternativa de escape y cinemática con control recuperado.
 - Música de infiltración y combate con fundidos en `DirectorAudio`.
 - Alarma general al derrotar al gigante: `DirectorAlerta.Disparar` entra en búsqueda, `MisionFabrica` bloquea la salida y la reja de la z=180 se cierra. El panel está en z=176, antes de la reja, para que Dorian pueda abrirla; luego la meta en z=222 dispara `CinematicaFinal`, recupera el control y entrega la pantalla de fin.
-- `DirectorAudio` funde entre música de infiltración y de combate; el escape vuelve al suspenso de alerta. `Build/ChristmasGear.exe` queda desactualizado: se regenera solo cuando se pida el build.
+- `DirectorAudio` funde entre música de infiltración y de combate; el escape vuelve al suspenso de alerta. `Build/ChristmasGear.exe` se regeneró el 27/11 con la escena y los encuadres actuales (`BUILD_JUEGO resultado=Succeeded errores=0`).
 
 ## Verificación
 
 - EditMode: `Unity.exe -batchmode -projectPath <repo> -runTests -testPlatform EditMode -logFile <log>` (editor cerrado).
 - PlayMode: igual con `-testPlatform PlayMode`.
 - Escena: menú `Christmas Gear > Construir fábrica`; revisar `Fabrica.unity` y `Fabrica_NavMesh.asset` generados, sin edición manual.
-- Git: commits Conventional Commits con identidad personal, sin atribución a Claude, sin push sin autorización.
+- Git: commits Conventional Commits con identidad personal, sin atribución a Claude. Push a `feat/nivel-bosque` autorizado por Axel el 27/11.
 
 ### Resultados de la verificación final
 
