@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,10 +25,20 @@ namespace ChristmasGear.Juego
         public static InputAction Golpe { get; private set; }
         public static InputAction Disparar { get; private set; }
         public static InputAction Interrogar { get; private set; }
+        /// Arsenal no letal de la fábrica: 1 a 5 seleccionan el arma recogida; V la dispara.
+        public static InputAction[] Armas { get; private set; }
 
         static bool creados;
 
-        static InputAction[] Todas => new[] { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Caja, Avanzar, Pausa, Confirmar, Reiniciar, Titulo, Golpe, Disparar, Interrogar };
+        static InputAction[] Todas
+        {
+            get
+            {
+                var todas = new List<InputAction> { Mover, Correr, Agacharse, Arrastrarse, Cobertura, Accion, Lanzar, Caja, Avanzar, Pausa, Confirmar, Reiniciar, Titulo, Golpe, Disparar, Interrogar };
+                if (Armas != null) todas.AddRange(Armas);
+                return todas.ToArray();
+            }
+        }
 
         /// Sin recarga de dominio, las acciones sobreviven entre sesiones de Play aunque el Input System las desactive al salir.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -77,6 +88,9 @@ namespace ChristmasGear.Juego
             Golpe = Boton("Golpe", "<Keyboard>/x");
             Disparar = Boton("Disparar", "<Keyboard>/v");
             Interrogar = Boton("Interrogar", "<Keyboard>/h");
+            Armas = new InputAction[5];
+            for (int i = 0; i < Armas.Length; i++)
+                Armas[i] = Boton("Arma" + (i + 1), "<Keyboard>/" + (i + 1));
 
             foreach (var a in Todas) a.Enable();
         }

@@ -8,6 +8,8 @@ namespace ChristmasGear.Juego
     public class DirectorAudio : MonoBehaviour
     {
         public const float VolumenMusicaAlerta = 0.6f;
+        /// La música del jefe entra más fuerte que el suspenso de las patrullas.
+        public const float VolumenMusicaCombate = 0.75f;
         /// Volumen de los pitidos de diálogo: por debajo de la música y los efectos para no taparlos.
         public const float VolumenVoz = 0.35f;
         /// Tono base del clip de pitido. Cada hablante cambia el tono con el pitch de la fuente.
@@ -31,6 +33,9 @@ namespace ChristmasGear.Juego
         public static bool Existe => instancia != null;
 
         public float VolumenMusica { get; private set; }
+        public float VolumenCombate { get; private set; }
+        /// El director de la pelea cambia la música de infiltración por la de combate.
+        public bool ModoCombate { get; set; }
         public AudioClip ClipTaser { get; private set; }
         public AudioClip ClipDisparo { get; private set; }
         public AudioClip ClipGolpe { get; private set; }
@@ -38,6 +43,10 @@ namespace ChristmasGear.Juego
         public AudioClip ClipChasquido { get; private set; }
         public AudioClip ClipPitido { get; private set; }
         public AudioClip ClipReja { get; private set; }
+        public AudioClip ClipEspuma { get; private set; }
+        public AudioClip ClipHumo { get; private set; }
+        public AudioClip ClipSenuelo { get; private set; }
+        public AudioClip ClipAlarma { get; private set; }
         /// Cuántos pitidos de diálogo sonaron desde que se creó el director (lo usan las pruebas).
         public int PitidosEmitidos { get; private set; }
         public bool VozSonando => vozRadio != null && vozRadio.isPlaying;
@@ -46,8 +55,10 @@ namespace ChristmasGear.Juego
 
         AudioClip[] pasos;
         AudioClip suspenso;
+        AudioClip combate;
         AudioSource efectos;
         AudioSource musica;
+        AudioSource musicaCombate;
         AudioSource vozRadio;
 
         void Awake()
@@ -62,6 +73,7 @@ namespace ChristmasGear.Juego
             pasos = new AudioClip[4];
             for (int i = 0; i < pasos.Length; i++) pasos[i] = Clip($"Paso{i + 1}", Sintetizador.Paso(i + 1));
             suspenso = Clip("Suspenso", Sintetizador.Suspenso());
+            combate = Clip("Combate", Sintetizador.Combate());
             ClipTaser = Clip("Taser", Sintetizador.Taser());
             ClipDisparo = Clip("Disparo", Sintetizador.Disparo());
             ClipGolpe = Clip("Golpe", Sintetizador.Golpe());
@@ -69,6 +81,10 @@ namespace ChristmasGear.Juego
             ClipChasquido = Clip("Chasquido", Sintetizador.Chasquido());
             ClipPitido = Clip("Pitido", Sintetizador.Pitido(TonoBasePitido));
             ClipReja = Clip("Reja", Sintetizador.Reja());
+            ClipEspuma = Clip("Espuma", Sintetizador.Espuma());
+            ClipHumo = Clip("Humo", Sintetizador.Humo());
+            ClipSenuelo = Clip("Senuelo", Sintetizador.Senuelo());
+            ClipAlarma = Clip("Alarma", Sintetizador.Alarma());
 
             efectos = gameObject.AddComponent<AudioSource>();
             efectos.playOnAwake = false;
@@ -88,6 +104,14 @@ namespace ChristmasGear.Juego
             musica.clip = suspenso;
             musica.volume = 0f;
             musica.Play();
+
+            musicaCombate = gameObject.AddComponent<AudioSource>();
+            musicaCombate.playOnAwake = false;
+            musicaCombate.spatialBlend = 0f;
+            musicaCombate.loop = true;
+            musicaCombate.clip = combate;
+            musicaCombate.volume = 0f;
+            musicaCombate.Play();
         }
 
         void OnDestroy() { if (instancia == this) instancia = null; }
@@ -102,10 +126,14 @@ namespace ChristmasGear.Juego
         void Update()
         {
             bool alerta = DirectorAlerta.Existe && DirectorAlerta.Instancia.Fase != FaseAlerta.Normal;
-            float objetivo = alerta && GestorJuego.PermiteControl && !SilenciarParaPrueba ? VolumenMusicaAlerta : 0f;
+            bool suena = alerta && GestorJuego.PermiteControl && !SilenciarParaPrueba;
             // Tiempo real: en pausa o con la radio el tiempo del juego está en 0 y la música igual debe bajar.
-            VolumenMusica = Mathf.MoveTowards(VolumenMusica, objetivo, VelocidadFundido * Time.unscaledDeltaTime);
+            float objetivoSuspenso = suena && !ModoCombate ? VolumenMusicaAlerta : 0f;
+            float objetivoCombate = suena && ModoCombate ? VolumenMusicaCombate : 0f;
+            VolumenMusica = Mathf.MoveTowards(VolumenMusica, objetivoSuspenso, VelocidadFundido * Time.unscaledDeltaTime);
+            VolumenCombate = Mathf.MoveTowards(VolumenCombate, objetivoCombate, VelocidadFundido * Time.unscaledDeltaTime);
             musica.volume = VolumenMusica;
+            musicaCombate.volume = VolumenCombate;
         }
 
         public AudioClip PasoAleatorio() => pasos[Random.Range(0, pasos.Length)];

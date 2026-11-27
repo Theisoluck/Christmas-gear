@@ -152,7 +152,8 @@ namespace ChristmasGear.Juego
                 };
                 bool avisoCaja = j.TieneCaja && !j.ConCaja;
                 string taser = j.Taser.Tiros > 0 ? "TASER 1  (V)" : j.Taser.Inutilizada ? "TASER INUTILIZADO" : null;
-                float alto = 36 + (avisoCaja ? 16 : 0) + (taser != null ? 16 : 0);
+                string arma = j.Armas == null ? null : j.Armas.EstadoHud();
+                float alto = 36 + (avisoCaja ? 16 : 0) + (taser != null ? 16 : 0) + (arma != null ? 16 : 0);
                 float vidaY = Alto - 34 - alto;
                 bool parpadea = j.TiempoDano > 0f && Mathf.FloorToInt(Time.unscaledTime * 12f) % 2 == 0;
                 Etiqueta(new Rect(16, vidaY, 60, 12), "VIDA", monoPequeno, parpadea ? new Color(1f, 0.45f, 0.4f) : Color.white);
@@ -170,7 +171,12 @@ namespace ChristmasGear.Juego
                     fila += 16;
                 }
                 if (taser != null)
+                {
                     Etiqueta(new Rect(16, fila, 120, 16), taser, mono, j.Taser.Inutilizada ? new Color(1f, 0.45f, 0.4f) : new Color(0.6f, 0.9f, 1f));
+                    fila += 16;
+                }
+                if (arma != null)
+                    Etiqueta(new Rect(16, fila, 120, 16), arma + "  (V)", mono, new Color(1f, 0.8f, 0.5f));
                 if (!string.IsNullOrEmpty(j.AccionDisponible))
                     Etiqueta(new Rect(0, Alto - 40, anchoVirtual, 20), j.AccionDisponible, centro, new Color(1f, 0.95f, 0.6f));
                 if (j.Agarrado)

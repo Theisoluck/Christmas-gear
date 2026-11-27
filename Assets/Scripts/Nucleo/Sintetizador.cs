@@ -188,6 +188,95 @@ namespace ChristmasGear.Nucleo
             return Normalizar(m, 0.85f);
         }
 
+        /// Disparo de pistola de espuma: 0.12 s de chasquido neumático con tono descendente.
+        public static float[] Espuma()
+        {
+            var rng = new System.Random(312);
+            int n = (int)(Frecuencia * 0.12f);
+            var m = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float tono = Mathf.Sin(DosPi * (620f - 3000f * t) * t);
+                m[i] = (tono * 0.7f + ruido * 0.3f) * Mathf.Min(1f, t / 0.003f) * Mathf.Exp(-t / 0.022f);
+            }
+            return Normalizar(m);
+        }
+
+        /// Granada de humo: 0.6 s de siseo con ataque y caída suaves.
+        public static float[] Humo()
+        {
+            var rng = new System.Random(606);
+            int n = (int)(Frecuencia * 0.6f);
+            var m = new float[n];
+            float filtrado = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                filtrado += 0.4f * (ruido - filtrado);
+                float env = Mathf.Min(1f, t / 0.05f) * Mathf.Min(1f, (0.6f - t) / 0.15f);
+                m[i] = filtrado * env;
+            }
+            return Normalizar(m);
+        }
+
+        /// Regalo señuelo: 0.35 s de campana con un segundo tono más agudo.
+        public static float[] Senuelo()
+        {
+            int n = (int)(Frecuencia * 0.35f);
+            var m = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float campana = Mathf.Sin(DosPi * 880f * t) * 0.7f + Mathf.Sin(DosPi * 1320f * t) * 0.3f;
+                m[i] = campana * Mathf.Min(1f, t / 0.002f) * Mathf.Exp(-t / 0.09f);
+            }
+            return Normalizar(m);
+        }
+
+        /// Alarma general de la fábrica: 0.8 s de sirena de dos tonos con envolvente suave.
+        public static float[] Alarma()
+        {
+            int n = (int)(Frecuencia * 0.8f);
+            var m = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float tono = t < 0.4f ? 620f : 820f;
+                float env = Mathf.Min(1f, t / 0.02f) * Mathf.Min(1f, (0.8f - t) / 0.08f);
+                m[i] = Mathf.Sin(DosPi * tono * t) * env * 0.8f;
+            }
+            return Normalizar(m);
+        }
+
+        /// Música de combate contra el jefe: 4 s a 150 bpm, bucle sin corte y más densa que el suspenso.
+        public static float[] Combate()
+        {
+            const float duracion = 4f;
+            const float pulso = 0.4f;
+            var rng = new System.Random(150);
+            int n = Frecuencia * 4;
+            var m = new float[n];
+            float filtrado = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Frecuencia;
+                float tb = t % pulso;
+                float bajo = Mathf.Sin(DosPi * 73.5f * t) * Mathf.Exp(-tb / 0.16f) * 0.55f;
+                float ruido = (float)(rng.NextDouble() * 2.0 - 1.0);
+                filtrado += 0.35f * (ruido - filtrado);
+                float ataque = Mathf.Min(1f, t / 0.01f);
+                float golpe = filtrado * Mathf.Exp(-tb / 0.02f) * 0.3f * ataque;
+                float fase = t / duracion;
+                float nota = Mathf.Sin(DosPi * 349.2f * t) * Cuadrado(Mathf.Sin(Mathf.PI * fase * 4f)) * 0.18f;
+                float agudo = Mathf.Sin(DosPi * 523.3f * t) * Cuadrado(Mathf.Sin(Mathf.PI * fase * 8f)) * 0.08f;
+                m[i] = bajo + golpe + nota + agudo;
+            }
+            return Normalizar(m);
+        }
+
         static float Cuadrado(float x) => x * x;
 
         static float[] Normalizar(float[] m, float pico = Pico)

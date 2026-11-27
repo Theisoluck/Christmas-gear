@@ -55,6 +55,8 @@ namespace ChristmasGear.Juego
         public bool EntradaEstrangular { get; set; }
         /// Taser quitado a un guardia caído: un solo tiro.
         public ArmaRecogida Taser { get; } = new ArmaRecogida();
+        /// Arsenal no letal recogido en la fábrica. Se usa con las teclas 1-5 y V.
+        public ArmaFabrica Armas { get; private set; }
         /// Respuesta del guardia interrogado mientras se escribe en pantalla.
         public LineaEscrita Interrogatorio { get; private set; }
         public Guardia GuardiaInterrogado { get; private set; }
@@ -92,6 +94,7 @@ namespace ChristmasGear.Juego
         {
             controlador = GetComponent<CharacterController>();
             animador = GetComponent<AnimadorPiezas>();
+            Armas = gameObject.AddComponent<ArmaFabrica>();
             foreach (var t in GetComponentsInChildren<Transform>(true))
                 if (t.name == "TaserMano") taserMano = t;
             AplicarAltura(AlturaPie);
@@ -300,9 +303,12 @@ namespace ChristmasGear.Juego
                 return;
             }
 
+            if (Controles.Armas != null)
+                for (int i = 0; i < Controles.Armas.Length; i++)
+                    if (Controles.Presionado(Controles.Armas[i])) Armas.Seleccionar(i);
             if (!ConCaja && Controles.Presionado(Controles.Golpe))
                 Golpear();
-            if (Controles.Presionado(Controles.Disparar))
+            if (Controles.Presionado(Controles.Disparar) && !DispararArma())
                 DispararTaser();
             if (Controles.Presionado(Controles.Caja))
             {
@@ -518,6 +524,26 @@ namespace ChristmasGear.Juego
         {
             if (SinControl || Sujeto != null || ConCaja || Aturdido || Agarrado || enfriamientoGolpe > 0f) return ResultadoGolpe.Nada;
             enfriamientoGolpe = IntervaloGolpe;
+
+            // El gigante no entra en el combo normal: solo recibe un contraataque en su ventana.
+            var jefe = FindFirstObjectByType<JefeGigante>();
+            if (jefe != null && !jefe.Derrotado)
+            {
+                Vector3 haciaJefe = jefe.transform.position - transform.position;
+                haciaJefe.y = 0f;
+                if (haciaJefe.magnitude <= 3f)
+                {
+                    if (haciaJefe.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(haciaJefe);
+                    if (jefe.Contraatacar())
+                    {
+                        if (animador != null) animador.Reproducir(BibliotecaPoses.Patada);
+                        BusRuido.Emitir(transform.position, ReglasCombate.RuidoGolpe);
+                        return ResultadoGolpe.Aturdio;
+                    }
+                    ControlMisionFabrica.Instancia?.Avisar("El gigante está protegido: espera al barrido o desestabilízalo");
+                }
+            }
+
             var g = GuardiaAlFrente();
             if (g == null)
             {
@@ -603,6 +629,27 @@ namespace ChristmasGear.Juego
         }
 
         /// Dispara en línea recta hasta 6 m: el primer guardia que alcanza cae inconsciente. El arma queda inútil.
+        /// V usa el arma de juguete seleccionada; si no tiene munición, cae al taser recogido.
+        bool DispararArma()
+        {
+            if (Armas == null || Armas.Seleccionada == null || Armas.Municiones[Armas.Indice].Actual <= 0) return false;
+            if (Sujeto != null || ConCaja || SinControl || Aturdido || Agarrado) return false;
+            bool disparado = Armas.Disparar(Centro, transform.forward, FindFirstObjectByType<JefeGigante>());
+            if (disparado && animador != null) animador.Reproducir(BibliotecaPoses.DispararTaser);
+            if (!disparado && !string.IsNullOrEmpty(Armas.UltimoMensaje))
+                ControlMisionFabrica.Instancia?.Avisar(Armas.UltimoMensaje);
+            return disparado;
+        }
+
+        /// Recoge un arma y su munición desde una estantería del almacén.
+        public void RecogerArma(TipoArma id, int cantidad)
+        {
+            if (Armas == null || !Armas.Recoger(id, cantidad)) return;
+            if (!string.IsNullOrEmpty(Armas.UltimoMensaje))
+                ControlMisionFabrica.Instancia?.Avisar(Armas.UltimoMensaje);
+            if (DirectorAudio.Existe) DirectorAudio.Instancia.Reproducir(DirectorAudio.Instancia.ClipChasquido, 0.6f);
+        }
+
         public bool DispararTaser()
         {
             if (Taser.Tiros == 0 || Sujeto != null || ConCaja || SinControl || Aturdido || Agarrado) return false;

@@ -26,7 +26,9 @@ namespace ChristmasGear.Tests
         [Test]
         public void TodosEnRango_YConSonido()
         {
-            foreach (var m in new[] { Sintetizador.Paso(3), Sintetizador.Suspenso(), Sintetizador.Taser(), Sintetizador.Disparo(), Sintetizador.Estatica(), Sintetizador.Chasquido() })
+            foreach (var m in new[] { Sintetizador.Paso(3), Sintetizador.Suspenso(), Sintetizador.Taser(), Sintetizador.Disparo(), Sintetizador.Estatica(), Sintetizador.Chasquido(),
+                Sintetizador.Espuma(), Sintetizador.Humo(), Sintetizador.Senuelo(), Sintetizador.Combate(), Sintetizador.Alarma(),
+                Sintetizador.Golpe(), Sintetizador.Reja(), Sintetizador.Pitido(500f) })
             {
                 float max = 0f;
                 foreach (var s in m) { Assert.LessOrEqual(Mathf.Abs(s), 1f); max = Mathf.Max(max, Mathf.Abs(s)); }
@@ -56,6 +58,22 @@ namespace ChristmasGear.Tests
             Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.18f), m.Length);
             Assert.Less(Energia(m, 0.8f, 1f), Energia(m, 0f, 0.2f));
             foreach (var s in m) Assert.LessOrEqual(Mathf.Abs(s), 0.9001f);
+        }
+
+        [Test]
+        public void ArmasDeJuguete_DuracionPropia()
+        {
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.12f), Sintetizador.Espuma().Length);
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.6f), Sintetizador.Humo().Length);
+            Assert.AreEqual((int)(Sintetizador.Frecuencia * 0.35f), Sintetizador.Senuelo().Length);
+        }
+
+        [Test]
+        public void Combate_Dura4sYCierraElBucle()
+        {
+            var m = Sintetizador.Combate();
+            Assert.AreEqual(Sintetizador.Frecuencia * 4, m.Length);
+            Assert.Less(Mathf.Abs(m[0] - m[m.Length - 1]), 0.05f);
         }
 
         [Test]
