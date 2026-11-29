@@ -75,6 +75,12 @@ Cierre de fase: escena construida en `89d9513`, cinco sectores y NavMesh verific
 - Build regenerado tras el cierre: `BUILD_JUEGO resultado=Succeeded errores=0 advertencias=11 bytes=111802371`. El ejecutable se copió a `Build/ChristmasGear.exe` y `Build/ChristmasGear_Data`; escena y NavMesh ya estaban sincronizadas desde la reconstrucción previa.
 - El editor de Unity original sigue abierto; las verificaciones se hicieron siempre en copias temporales bajo `C:\Users\theis\AppData\Local\Temp\opencode\`, sin dos instancias sobre el mismo proyecto.
 
+### Cierre del 29/11
+
+- Sin cambios de código: EditMode `testcasecount=174 passed=174 failed=0`; PlayMode `testcasecount=119 passed=114 failed=5`, con las cinco fallas ya documentadas y sin regresiones nuevas.
+- `CONSTRUIR_FABRICA resultado=OK` en copia temporal, sin `error CS`. La NavMesh regenerada es idéntica a la versionada. La escena no se copió de vuelta: Unity renumera los `fileID` en cada reconstrucción y el constructor no cambió.
+- `BUILD_JUEGO resultado=Succeeded errores=0 advertencias=2 bytes=111802367`. `Build/ChristmasGear_Data` quedó actualizado; el ejecutable y las DLL no cambiaron de bytes.
+
 ## Decisiones de alcance ya tomadas
 
 - Cámaras fijas tipo MGS1 solo en la fábrica; el bosque conserva la suya.
