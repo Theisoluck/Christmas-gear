@@ -4,7 +4,7 @@ Juego 3D corto de sigilo navideño (Unidad 3, Desarrollo de Videojuegos, UTEZ). 
 
 ## Stack
 - Unity 6000.6.0f1, URP 17.6, Input System (solo teclado), AI Navigation, Test Framework.
-- Repo personal: `Axel-Solano-Castillo/Christmas-gear`.
+- Repo escolar (público): `Theisoluck/Christmas-gear`, remoto `escolar`, identidad escolar fijada en el repo. El remoto `origin` (personal) ya no se usa.
 
 ## Documentos
 - Concepto: `../concepto_juego_navideno_claude.md` (fuera del repo).
